@@ -1,0 +1,21 @@
+---
+import Shell from "../../../../../Shell.astro"
+import List from "../../../../../List.astro"
+import {library} from "../../../../../library"
+const items=library()
+---
+<Shell title="Build TaskFlow" active="TaskFlow"><main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / TaskFlow</div>
+<h1>Build TaskFlow</h1><p class="lead">A shared project and task manager with React, Express and PostgreSQL. Work through the experimental recipes in dependency order.</p>
+<aside class="callout">Use Node 24.12.0, npm 11.6.2 and Docker Compose v2. Save files under the same root, preserving paths. In the repository, start in starters/taskflow. Run each checkpoint only after adding its files.</aside>
+<h2>Run the full checkout</h2>
+<p>Start Docker. Skip setup if you already have a local .env. Seeding is optional.</p>
+<pre style="overflow:auto" tabindex="0" aria-label="Starter commands">npm ci
+npm run setup
+docker compose up -d --wait db
+npm run db:migrate
+npm run db:seed
+npm run dev</pre>
+<p>Open the printed address. Register your own account or sign in as owner@example.test with SEED_PASSWORD from your local file. Keep the file private. Stop with Ctrl+C and docker compose down.</p>
+{[[1,2,3,4,5,24],[7,8,23,6,9,10,11],[12,14,13,15],[16,17,18,19,20,21,22]].map((ids,i)=><section><h2>{i+1}. {["Foundation","Identity","Projects and tasks","Client"][i]}</h2><List items={ids.flatMap(id=>items.filter(r=>r.meta.aliases[0]==="C"+String(id).padStart(2,"0")))}/></section>)}
+</main></Shell>

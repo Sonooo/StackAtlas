@@ -1,0 +1,23 @@
+---
+import Shell from "../Shell.astro"
+import Find from "../Find.astro"
+import Stack from "../Stack.astro"
+import Cards from "../Cards.astro"
+import List from "../List.astro"
+import Icon from "../Icon.astro"
+import {base,library} from "../library"
+const items=library()
+---
+<Shell title="Build anything. Ship independently." active="Overview">
+<main id="main"><div class="hero"><div class="wrap"><div>
+<div class="eyebrow">Developer toolkit</div>
+<h1>Build anything.<br/><span>Ship independently.</span></h1>
+<p class="lead">Explore reusable code, practical guides and a full-stack starter you can build without AI.</p>
+<Find/>
+</div><Stack/></div></div>
+<div class="wrap">
+<div class="row"><h2>Browse by category</h2><a class="cta" href={base+"/docs/"}>All components <Icon name="arrow" size={17}/></a></div>
+<Cards items={items}/>
+<div class="row"><h2>Start with TaskFlow</h2><a class="cta" href={base+"/starters/taskflow/"}>View build guide <Icon name="arrow" size={17}/></a></div>
+<List items={items.slice(0,5)}/>
+</div></main></Shell>

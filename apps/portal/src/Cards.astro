@@ -1,0 +1,6 @@
+---
+import {base,groups} from './library'
+import Icon from './Icon.astro'
+const {items}=Astro.props
+---
+<div class="cards">{Object.entries(groups).map(([id,label])=><a class="tile" href={base+"/docs/"+id+"/"}><span class={"glyph "+id}><Icon name={id} size={24}/></span><div><strong>{label}</strong><small>{items.filter(r=>r.meta.category===id).length} components</small></div><Icon name="arrow" size={18}/></a>)}</div>

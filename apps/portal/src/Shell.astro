@@ -1,0 +1,35 @@
+---
+import Icon from './Icon.astro'
+import {base,groups} from './library'
+import css from './site.css?inline'
+const {title,target="main",active=""}=Astro.props
+const links=[["Overview","/"],["Components",base+"/docs/"],["TaskFlow",base+"/starters/taskflow/"]]
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width"/>
+<title>{title} · StackAtlas</title>
+<style is:inline set:html={css}></style>
+<script is:inline>
+try {document.documentElement.dataset.theme=localStorage.getItem("stackatlas-theme")||"system"}catch{}
+</script>
+</head>
+<body>
+<a class="skip" href={"#"+target}>Skip to content</a>
+<header class="mast"><div class="wrap bar">
+<a class="brand" href="/"><Icon name="layers" size={31}/>StackAtlas</a>
+<nav aria-label="Main">{links.map(([label,path])=><a href={path} aria-current={active===label?"page":undefined}>{label}</a>)}</nav>
+<div class="tools"><div class="appearance"><Icon name="sun" size={17}/><select aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+<details id="menu"><summary aria-label="Navigation"><Icon name="menu"/></summary><nav aria-label="Mobile">{links.map(([label,path])=><a href={path}>{label}</a>)}{Object.entries(groups).map(([id,name])=><a href={base+"/docs/"+id+"/"}>{name}</a>)}</nav></details></div>
+</div></header>
+<slot/>
+<footer class="wrap end"><strong>StackAtlas</strong><span>Experimental catalog · v0.1.0</span><a href={base+"/docs/"}>All components ↑</a></footer>
+<script is:inline>
+const theme=document.querySelector(".appearance select"), drawer=document.querySelector("#menu")
+theme.value=document.documentElement.dataset.theme||"system"
+theme.onchange=()=>{document.documentElement.dataset.theme=theme.value;try{localStorage.setItem("stackatlas-theme",theme.value)}catch{}}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.open){drawer.open=false;drawer.querySelector("summary").focus()}
+if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&document.querySelector("#find")){e.preventDefault();document.querySelector("#find").focus()}})
+</script>
+</body></html>

@@ -1,0 +1,120 @@
+x-server: &server
+  build:
+    context: .
+    dockerfile: ops/images/Dockerfile
+    target: api
+  depends_on:
+    db:
+      condition: service_healthy
+x-postgres: &postgres
+  image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "pg_isready",
+        "-h",
+        "127.0.0.1",
+        "-U",
+        "postgres",
+        "-d",
+        "taskflow",
+      ]
+    interval: 2s
+    timeout: 4s
+    retries: 45
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./db/bootstrap.sql:/docker-entrypoint-initdb.d/bootstrap.sql:ro
+  migrate:
+    <<: *server
+    command: ["node", "db/migrate.ts"]
+    environment:
+      DB_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  api:
+    <<: *server
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: db
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      NODE_ENV: ${NODE_ENV:-development}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3080/api/v1/health/ready').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  web:
+    build:
+      context: .
+      dockerfile: ops/images/Dockerfile
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/health/ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  seed:
+    <<: *server
+    profiles: [seed]
+    command: ["node", "db/seed/index.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: db
+      NODE_ENV: ${NODE_ENV:-development}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+  test-db:
+    <<: *postgres
+    profiles: [test]
+    networks: [fixtures]
+    tmpfs: [/var/lib/postgresql/data]
+    volumes:
+      - ./db/bootstrap.sql:/docker-entrypoint-initdb.d/bootstrap.sql:ro
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-}
+      APP_DB_PASSWORD: ${TEST_APP_PASSWORD:-}
+  tests:
+    profiles: [test]
+    networks: [fixtures]
+    build:
+      context: .
+      dockerfile: ops/images/Dockerfile
+      target: tests
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: test
+      DB_HOST: test-db
+      DB_PORT: 5432
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-}
+      APP_DB_PASSWORD: ${TEST_APP_PASSWORD:-}
+networks:
+  fixtures:
+    internal: true
+volumes:
+  data:

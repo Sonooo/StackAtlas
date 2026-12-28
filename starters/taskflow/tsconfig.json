@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "module": "NodeNext",
+    "target": "ES2023",
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["node"],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "*.ts",
+    "db/**/*.ts",
+    "shared/**/*.ts",
+    "tests/**/*.ts",
+    "api/**/*.ts",
+    "web/**/*.ts",
+    "web/**/*.tsx"
+  ]
+}

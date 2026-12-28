@@ -1,0 +1,27 @@
+---
+const layers=[
+ ["DevOps",241,"#ffd395","#ffb653","#ac5506","M-21 10h42m-39-21 11 10-11 10M1 1h14"],
+ ["Database",183,"#9be8d6","#47cfb8","#057562","M-20-11a20 8 0 1 0 40 0 20 8 0 1 0-40 0v23a20 8 0 0 0 40 0v-23m-40 11a20 8 0 0 0 40 0"],
+ ["Backend",125,"#ccbaff","#a383fd","#5a38bd","M-24-17h48v14h-48zM-24 4h48v14h-48zM-17-10h3M-17 11h3"],
+ ["Frontend",67,"#89b9ff","#346af3","#214dde","M-32-26h64v52h-64zM-32-13h64M-24-19h1m6 0h1M-10-2l-9 8 9 8m20-16 9 8-9 8M3-5l-6 22"]
+]
+---
+<div class="diagram"><svg viewBox="0 -12 520 372" role="img" aria-label="The four layers of the StackAtlas library">
+<defs>
+<filter id="shade" x="-50%" width="200%" y="-50%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+{layers.map(([name,,a,b])=><linearGradient id={name} x2="0.9" y2="1"><stop stop-color={a}/><stop offset="1" stop-color={b}/></linearGradient>)}
+</defs>
+<path d="M100 270 235 205 370 270 235 345Z" fill="#234893" opacity=".16" filter="url(#shade)"/>
+<g fill="none" stroke="var(--muted)" opacity=".58" stroke-dasharray="4 5"><path d="M91 85v188M379 85v188M235 160v176M235 6v70"/></g>
+{layers.map(([name,y,a,b,c],i)=><g transform={"translate(235 "+y+")"}>
+<path d="M-128 6 Q-137 11-128 16L-9 78Q0 82 9 78L128 16Q137 11 128 6L9-56Q0-60-9-56Z" fill={c} stroke={c} stroke-width="2"/>
+<path d="M-133 0v12l10 5M133 0v11l-10 6" fill={c} stroke={c}/>
+<path d="M-128-5 Q-137 0-128 5L-9 67Q0 71 9 67L128 5Q137 0 128-5L9-67Q0-71-9-67Z" fill={"url(#"+name+")"} stroke={c} stroke-width="2"/>
+<path d="M-119 0 0-61 119 0 0 61Z" fill="none" stroke="white" opacity=".55"/>
+<path d={layers[i][5]} transform="matrix(1 .51 -1 .51 0 0)" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5" fill="none"/>
+<g transform={i%2===1?"translate(63 -12)":"translate(-63 -12)"}>
+<path d={i%2===1?"M0 0l34-19h62":"M0 0l-34-19h-62"} fill="none" stroke="var(--muted)"/>
+<circle r="5" fill="white" stroke={c} stroke-width="2.5"/>
+<text x={i%2===1?102:-102} y="-14" text-anchor={i%2===1?"start":"end"} fill="var(--ink)" font-size="14" font-weight="600">{name}</text>
+</g></g>)}
+</svg></div>

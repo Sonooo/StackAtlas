@@ -1,0 +1,33 @@
+{
+  "versions": {
+    "node": "24.12.0",
+    "npm": "11.6.2",
+    "typescript": "5.9.3"
+  },
+  "owners": {
+    ".env.example": "workspace",
+    ".npmrc": "workspace",
+    "LICENSE": "workspace",
+    "api/package.json": "workspace",
+    "package-lock.json": "workspace",
+    "package.json": "workspace",
+    "tests/database.ts": "workspace",
+    "tests/sample.css": "workspace",
+    "tests/workspace.test.ts": "workspace",
+    "tsconfig.json": "workspace",
+    "web/package.json": "workspace"
+  },
+  "hashes": {
+    ".env.example": "9db8bdd52f0c998f311d01e50bde90ab807a05d19a88850e67dd97ebd9bd484e",
+    ".npmrc": "3b88d1057add6f92ec23dc22dd017e312ded13a042deb0ba6f08bad85d936456",
+    "LICENSE": "2b24e5095c1db2381baac758b3ad079c928f936c8d930310a1345fc6e5e6b902",
+    "api/package.json": "758fb3831af451da1f244d7065956ac4309d133f82cb828336a533e61a8455db",
+    "package-lock.json": "17b69e555e4d129160c3c5f4bbbb8f6871d97be320b8bff98a496f66a31acb17",
+    "package.json": "4d66b5ebcdb2993478c4397436691329fe75a7cdf5a78380ee0df9c76ee35f79",
+    "tests/database.ts": "b4be8be5ff2e1568d148476a66e42fbc39a92a831d9bb1ce90a496304d8d7584",
+    "tests/sample.css": "cdf65bef9ff3eb28ab4dbb65ca2a2acbe80c150366cc188bbfd0db399c4f3e9f",
+    "tests/workspace.test.ts": "c3f22dffed5a101aee994af2287a56c6a169ff317df5d7f85fb9dc5c818891ac",
+    "tsconfig.json": "3a05310c749ead765805c6178248f0049ebeda9c383680c66199c43832b13bf6",
+    "web/package.json": "a36f9a07b74f976219eea2e8e7308c5d9e6ad3abba08f4c2b84016b27ceb2ca0"
+  }
+}

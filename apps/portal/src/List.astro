@@ -1,0 +1,5 @@
+---
+import {href} from './library'
+import Icon from './Icon.astro'
+---
+<div class="list">{Astro.props.items.map(({meta})=><a class="item" href={href(meta.id)} data-terms={[meta.category,meta.title,meta.summary,meta.id,...meta.aliases,...meta.tags,...meta.technologies].join(" ").toLowerCase()}><span class={"glyph "+meta.category}><Icon name={meta.category}/></span><div><strong>{meta.title}</strong><small>{meta.summary}</small></div><Icon name="arrow"/></a>)}</div>

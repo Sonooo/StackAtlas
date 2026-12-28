@@ -1,0 +1,5 @@
+---
+import Icon from "./Icon.astro"
+import {base} from "./library"
+---
+<form class="find" action={base+"/docs/"} role="search"><Icon name="search" size={22}/><input id="find" name="q" type="search" aria-label="Search components" placeholder="Search components and guides…"/><kbd>/</kbd><button aria-label="Submit search"><Icon name="arrow"/></button></form>

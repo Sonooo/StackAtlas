@@ -1,0 +1,49 @@
+{
+  "name": "stackatlas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "24.12.0",
+    "npm": "11.6.2"
+  },
+  "packageManager": "npm@11.6.2",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @stackatlas/portal",
+    "validate": "prettier --check . && eslint . && tsc --noEmit && npm --prefix starters/taskflow run build && node packages/contracts/check.ts",
+    "test": "vitest run --coverage && npm --prefix starters/taskflow test",
+    "build": "node packages/contracts/check.ts && npm run build -w @stackatlas/portal",
+    "test:e2e": "playwright test",
+    "test:db": "npm --prefix starters/taskflow run test:db",
+    "verify:release": "npm run validate && npm test && npm --prefix starters/taskflow run test:integration && npm --prefix starters/taskflow run build:web && npm --prefix starters/taskflow run test:web && npm run build && npm run test:e2e",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/semver": "7.8.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.21.0",
+    "astro": "7.5.3",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "fflate": "0.8.4",
+    "pagefind": "1.6.0",
+    "prettier": "3.10.3",
+    "semver": "7.8.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.78.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
+  }
+}

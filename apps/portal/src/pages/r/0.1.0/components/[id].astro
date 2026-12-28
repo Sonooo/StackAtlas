@@ -1,0 +1,83 @@
+---
+import Shell from "../../../../Shell.astro"
+import {library,base,href} from "../../../../library"
+import { Code } from "astro:components"
+export function getStaticPaths(){
+const items=library()
+return items.map((recipe,i)=>({params:{id:recipe.meta.id},props:{...recipe,prev:items[i-1]?.meta.id,next:items[i+1]?.meta.id}}))
+}
+const {meta,body,sources,prev,next}=Astro.props
+const groups=body.map(section=>({...section,id:section.title.toLowerCase()}))
+---
+<Shell title={meta.title} active="Components" target="recipe"><div class="layout">
+    <nav aria-label="On this page">
+      <h2>In this recipe</h2>
+      <ol>
+        {groups.map(({title,id})=><li><a href={"#"+id}>{title}</a></li>)}
+        <li><a href="#source">Source files</a></li>
+      </ol>
+    </nav>
+    <main id="recipe">
+      <div class="eyebrow"><span>{meta.category}</span> / {meta.aliases[0]} <small>{meta.status}</small></div>
+      <div class="crumb"><a href="/">Overview</a> / <a href={base+"/docs/"+meta.category+"/"}>{meta.category}</a></div><h1>{meta.title}</h1>
+      <p class="lead">{meta.summary}</p>
+      <div class="spec">
+        {Object.entries(meta.supports).map(([name,version])=><span>{name} <b>{version}</b></span>)}
+      </div>
+      <p>{meta.useCases.join(". ")}.</p>
+      <div class="chips">{meta.requires.map(edge=><a href={href(edge.id)}>Requires {edge.id} {edge.range}</a>)}<a href={base+"/starters/taskflow/"}>TaskFlow build guide</a></div><aside>
+        <h2>Before you start</h2>
+        <ul>{meta.prerequisites.map(item=><li>{item}</li>)}</ul>
+        <a href="#source">View all {sources.length} source files ↓</a>
+      </aside>
+      {groups.map(({title,id,blocks})=>
+        <section aria-labelledby={id}>
+          <h2 id={id}>{title}</h2>
+          {blocks.map(block=>block.command?<div data-command={block.text}><Code code={block.text} lang="sh" theme="github-dark"/></div>:<p>{block.text}</p>)}
+          {id==="verification" && <ul>{meta.expected.map(line=><li>{line}</li>)}</ul>}
+        </section>
+      )}
+      <section aria-labelledby="source">
+        <h2 id="source">Source files</h2>
+        <p>Open a file to read the exact text. Keep the folder names and save as UTF-8 with LF line endings.</p>
+        {sources.map(file=><details>
+          <summary>{file.path} <span>{file.size.toLocaleString("en-US")} B</span></summary>
+          <p class="hash">SHA-256 · {file.hash}</p>
+          <pre tabindex="0" aria-label={file.path}><code data-source={file.path}>{file.text}</code></pre>
+        </details>)}
+      </section>
+      <div class="chips">{prev && <a href={href(prev)}>← {prev}</a>}{next && <a href={href(next)}>{next} →</a>}</div><footer>
+        <p>Maintainer · {meta.owner} / {meta.provenance}</p>
+        <p>Code · {meta.license} / Text · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+        <p>Independent verification pending. Not approved for release.</p>
+      </footer>
+    </main>
+  </div>
+</Shell><style>  .layout{padding-block:3rem;display:grid;gap:6%;grid-template-columns:23% minmax(0,1fr)}
+  nav{align-self:start;position:sticky;top:2rem}
+  nav h2,.eyebrow{font:bold .8rem/1.6 monospace;letter-spacing:.08em;text-transform:uppercase}
+  ol{padding-left:1.35rem}
+  nav li{margin:.5rem 0;padding-left:.35rem}
+  nav a{color:var(--muted);text-decoration:none}
+  a:hover{text-decoration:underline}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+  .skip{position:absolute;left:-100vw}
+  .skip:focus{left:1rem;background:var(--paper)}
+  main{min-width:0;overflow-wrap:anywhere}
+  small{color:#754813;background:#fff0cf;padding:.2rem .55rem;border-radius:.25rem}
+  h1,h2{line-height:1.18;letter-spacing:-.035em;scroll-margin-top:1.5rem}
+  h1{font-size:clamp(2.1rem,5vw,3.5rem);margin:1rem 0}
+  .lead{font-size:1.2rem;color:var(--muted)}
+  .spec span{font: .9rem monospace;padding:.45rem .6rem;border:1px solid var(--line);border-radius:.35rem}
+  aside{background:var(--wash);padding:1.3rem 1.5rem;border-left:4px solid var(--blue);margin:2rem 0}
+  aside h2{margin:0;font-size:1.15rem}
+  section{padding-top:1rem}
+  pre,:global(.astro-code){padding:1rem;overflow:auto;background:var(--wash);border-radius:.5rem;max-height:26rem;font: .92rem/1.6 monospace}
+  summary{cursor:pointer;padding:.7rem 0;font-family:monospace}
+  summary span{color:var(--muted);font-size:.8rem}
+  details,footer{border-top:1px solid var(--line)}
+  .hash,footer{font-size:.86rem;color:var(--muted)}
+  footer{margin-top:3rem}
+  @media(max-width:780px){.layout{display:block;padding-block:1.5rem}nav{position:static;margin-bottom:2rem}ol{columns:2;column-width:10rem}nav li{margin:0 0 .3rem}}
+
+</style>

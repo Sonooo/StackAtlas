@@ -1,0 +1,10 @@
+**/package-lock.json
+**/dist
+**/.astro
+**/coverage
+**/test-results
+**/playwright-report
+*.md
+**/*.md
+.agents
+.claude
