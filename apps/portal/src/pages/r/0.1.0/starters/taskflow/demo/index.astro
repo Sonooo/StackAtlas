@@ -1,0 +1,721 @@
+---
+import Shell from "../../../../../../Shell.astro"
+import {base} from "../../../../../../library"
+
+const utcDay = (offsetDays = 0) => {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() + offsetDays)
+  return d.toISOString().slice(0, 10)
+}
+const seed = {
+  projects: [
+    {
+      id: "00000000-0000-4000-a000-000000000001",
+      name: "Product launch",
+      description: "Coordinate the first public release.",
+      role: "owner",
+    },
+    {
+      id: "00000000-0000-4000-a000-000000000002",
+      name: "Docs & QA",
+      description: "Verify accessibility, links and offline reading.",
+      role: "owner",
+    },
+  ],
+  tasks: [
+    {
+      id: "task-1",
+      projectId: "00000000-0000-4000-a000-000000000001",
+      title: "Review launch checklist",
+      description: "Confirm release notes, smoke checks and rollback steps.",
+      status: "todo",
+      priority: "high",
+      dueDate: utcDay(-1),
+    },
+    {
+      id: "task-2",
+      projectId: "00000000-0000-4000-a000-000000000001",
+      title: "Draft announcement",
+      description: "Write the concise changelog and setup links.",
+      status: "in_progress",
+      priority: "medium",
+      dueDate: utcDay(0),
+    },
+    {
+      id: "task-3",
+      projectId: "00000000-0000-4000-a000-000000000001",
+      title: "Collect feedback",
+      description: "Log early reader notes for the next milestone.",
+      status: "done",
+      priority: "low",
+      dueDate: null,
+    },
+    {
+      id: "task-4",
+      projectId: "00000000-0000-4000-a000-000000000002",
+      title: "Check 320 px layout",
+      description: "Ensure navigation and task forms reflow without horizontal scroll.",
+      status: "todo",
+      priority: "medium",
+      dueDate: utcDay(2),
+    },
+  ],
+}
+const seedJson = JSON.stringify(seed)
+const statusLabel: Record<string, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+}
+const priorityLabel: Record<string, string> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+}
+---
+<Shell title="TaskFlow interactive demo" active="TaskFlow">
+<style is:inline>
+:root{
+  --tf-on-blue:#ffffff;
+  --tf-danger-ink:#9e1c1c;--tf-danger-bg:#fdecec;--tf-danger-line:#f2b8b5;
+  --tf-warn-ink:#854800;--tf-warn-bg:#fff4e5;--tf-warn-line:#f0cd9b;
+  --tf-ok-ink:#0a5c44;--tf-ok-bg:#e6f7f1;--tf-ok-line:#a6dec9;
+  --tf-todo-ink:#1e46b8;--tf-todo-bg:#eaf0ff;--tf-todo-line:#c2d2ff;
+}
+:root[data-theme="dark"]{
+  --tf-on-blue:#0c1629;
+  --tf-danger-ink:#ffb4ab;--tf-danger-bg:#3c1a1d;--tf-danger-line:#6b2d31;
+  --tf-warn-ink:#ffd08a;--tf-warn-bg:#352611;--tf-warn-line:#694c1f;
+  --tf-ok-ink:#8be5c4;--tf-ok-bg:#103229;--tf-ok-line:#225c4c;
+  --tf-todo-ink:#b4ccff;--tf-todo-bg:#1d2d4e;--tf-todo-line:#35518a;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --tf-on-blue:#0c1629;
+    --tf-danger-ink:#ffb4ab;--tf-danger-bg:#3c1a1d;--tf-danger-line:#6b2d31;
+    --tf-warn-ink:#ffd08a;--tf-warn-bg:#352611;--tf-warn-line:#694c1f;
+    --tf-ok-ink:#8be5c4;--tf-ok-bg:#103229;--tf-ok-line:#225c4c;
+    --tf-todo-ink:#b4ccff;--tf-todo-bg:#1d2d4e;--tf-todo-line:#35518a;
+  }
+}
+#tf-banner a{text-decoration:underline}
+.tf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.tf-head p{margin:.45rem 0 0;max-width:60ch}
+.tf-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.tf-btn{font:600 .9rem/1.2 system-ui,sans-serif;border:1px solid var(--line);border-radius:.55rem;padding:.58rem .95rem;background:var(--paper);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:40px}
+.tf-btn:hover{border-color:var(--blue);background:var(--wash)}
+.tf-btn-primary{background:var(--blue);color:var(--tf-on-blue);border-color:var(--blue)}
+.tf-btn-primary:hover{filter:brightness(1.06);background:var(--blue)}
+.tf-btn-danger{color:var(--tf-danger-ink);border-color:var(--tf-danger-line);background:var(--tf-danger-bg)}
+.tf-btn-danger:hover{border-color:var(--tf-danger-ink)}
+.tf-btn-sm{padding:.38rem .7rem;font-size:.84rem;min-height:34px}
+.tf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin:1.25rem 0}
+.tf-stat{border:1px solid var(--line);border-radius:.85rem;padding:.95rem 1.05rem;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:.2rem}
+.tf-stat:hover,.tf-stat[aria-pressed="true"]{border-color:var(--blue);background:var(--soft)}
+.tf-stat strong{font-size:1.65rem;letter-spacing:-.04em;line-height:1.1}
+.tf-stat span{font-size:.86rem;color:var(--muted);font-weight:550}
+.tf-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:1.25rem;align-items:start}
+.tf-panel{border:1px solid var(--line);border-radius:.9rem;background:var(--paper);padding:1.15rem}
+.tf-panel h2{font-size:1.15rem;margin-bottom:.75rem}
+.tf-projects{display:grid;gap:.45rem;margin-bottom:.85rem}
+.tf-proj-btn{width:100%;text-align:left;border:1px solid var(--line);border-radius:.6rem;padding:.65rem .8rem;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:.15rem}
+.tf-proj-btn strong{font-size:.95rem}
+.tf-proj-btn small{font-size:.8rem;color:var(--muted)}
+.tf-proj-btn[aria-current="true"]{border-color:var(--blue);background:var(--soft)}
+.tf-proj-btn:hover{border-color:var(--blue)}
+.tf-form{display:grid;gap:.75rem;margin-top:.75rem}
+.tf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}
+.tf-field{display:grid;gap:.3rem;min-width:0}
+.tf-field label{font-size:.84rem;font-weight:600;color:var(--ink)}
+.tf-field input,.tf-field select,.tf-field textarea{width:100%;min-width:0;font:inherit;font-size:.92rem;padding:.52rem .68rem;border:1px solid var(--line);border-radius:.5rem;background:var(--paper);color:var(--ink)}
+.tf-field textarea{min-height:66px;resize:vertical}
+.tf-filters{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)) auto;gap:.65rem;align-items:end;margin:1rem 0}
+.tf-task-list{display:grid;gap:.7rem;margin:1rem 0 0;padding:0;list-style:none}
+.tf-task{border:1px solid var(--line);border-radius:.8rem;padding:.95rem 1.05rem;background:var(--paper);display:grid;gap:.6rem}
+.tf-task-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.tf-task-title{font-weight:650;font-size:1rem;letter-spacing:-.01em;color:var(--ink)}
+.tf-task-desc{margin:0;font-size:.92rem;color:var(--muted)}
+.tf-meta{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.tf-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.18rem .58rem;font-size:.78rem;font-weight:650;border:1px solid transparent}
+.tf-b-todo{color:var(--tf-todo-ink);background:var(--tf-todo-bg);border-color:var(--tf-todo-line)}
+.tf-b-in_progress{color:var(--tf-warn-ink);background:var(--tf-warn-bg);border-color:var(--tf-warn-line)}
+.tf-b-done{color:var(--tf-ok-ink);background:var(--tf-ok-bg);border-color:var(--tf-ok-line)}
+.tf-b-low{color:var(--muted);background:var(--wash);border-color:var(--line)}
+.tf-b-medium{color:var(--tf-warn-ink);background:var(--tf-warn-bg);border-color:var(--tf-warn-line)}
+.tf-b-high,.tf-b-overdue{color:var(--tf-danger-ink);background:var(--tf-danger-bg);border-color:var(--tf-danger-line)}
+.tf-task-controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.tf-task-controls select{font:inherit;font-size:.84rem;padding:.35rem .55rem;border:1px solid var(--line);border-radius:.45rem;background:var(--paper);color:var(--ink);min-height:34px}
+.tf-msg{font-size:.9rem;margin:.35rem 0;min-height:1.3em}
+.tf-err{color:var(--tf-danger-ink);font-weight:600}
+.tf-ok{color:var(--tf-ok-ink);font-weight:600}
+.tf-empty{border:1px dashed var(--line);border-radius:.8rem;padding:1.4rem;text-align:center;color:var(--muted);background:var(--wash)}
+.tf-code{overflow:auto;background:var(--wash);border:1px solid var(--line);border-radius:.65rem;padding:.85rem;font:500 .82rem/1.45 ui-monospace,monospace;margin:.6rem 0 0;color:var(--ink)}
+.tf-details summary{cursor:pointer;font-weight:600;font-size:.95rem;color:var(--ink);padding:.25rem 0}
+.tf-divider{border:0;border-top:1px solid var(--line);margin:1rem 0}
+.tf-hidden{display:none!important}
+.tf-note{font-size:.86rem;color:var(--muted);margin:.25rem 0 0}
+@media(max-width:900px){
+  .tf-layout{grid-template-columns:1fr}
+  .tf-filters{grid-template-columns:1fr 1fr}
+}
+@media(max-width:575px){
+  .tf-stats{grid-template-columns:1fr 1fr}
+  .tf-grid,.tf-filters{grid-template-columns:1fr}
+  .tf-panel{padding:.9rem}
+  .tf-task{padding:.8rem}
+}
+</style>
+
+<main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / <a href={base+"/starters/taskflow/"}>TaskFlow</a> / Interactive demo</div>
+
+<div class="tf-head">
+  <div>
+    <h1>TaskFlow interactive demo</h1>
+    <p>Try creating, filtering, editing and deleting projects and tasks right in your browser. Changes persist in localStorage only — no Docker, PostgreSQL or server required.</p>
+  </div>
+  <div class="tf-actions">
+    <a class="tf-btn" href={base+"/starters/taskflow/"}>Build guide</a>
+    <button type="button" class="tf-btn tf-btn-danger" id="tf-reset">Reset demo data</button>
+  </div>
+</div>
+
+<aside class="callout" role="note" id="tf-banner">
+  <strong>Local-only mock preview (FR06).</strong> This demo mirrors TaskFlow's contracts using sample data stored only in this browser. For real multi-user accounts, sessions and PostgreSQL persistence, follow the <a href={base+"/starters/taskflow/"}>TaskFlow build guide</a>.
+</aside>
+<noscript>
+  <aside class="callout">JavaScript is disabled, so the static sample tasks are shown below. Enable JavaScript to create, filter or edit tasks locally.</aside>
+</noscript>
+
+<div id="tf-reset-confirm" class="callout tf-hidden" role="region" aria-label="Confirm reset">
+  <p style="margin:0 0 .65rem;color:var(--ink)"><strong>Restore the bundled sample projects and tasks?</strong> This clears your local browser changes.</p>
+  <div class="tf-actions">
+    <button type="button" class="tf-btn tf-btn-danger tf-btn-sm" id="tf-reset-yes">Yes, reset demo</button>
+    <button type="button" class="tf-btn tf-btn-sm" id="tf-reset-no">Cancel</button>
+  </div>
+</div>
+
+<div id="tf-status" class="tf-msg tf-ok" role="status" aria-live="polite"></div>
+
+<section class="tf-stats" aria-label="Project task counts">
+  <button type="button" class="tf-stat" data-bucket="" aria-pressed="true">
+    <strong id="tf-count-total">3</strong><span>Total tasks</span>
+  </button>
+  <button type="button" class="tf-stat" data-bucket="open" aria-pressed="false">
+    <strong id="tf-count-open">2</strong><span>Open</span>
+  </button>
+  <button type="button" class="tf-stat" data-bucket="completed" aria-pressed="false">
+    <strong id="tf-count-completed">1</strong><span>Completed</span>
+  </button>
+  <button type="button" class="tf-stat" data-bucket="overdue" aria-pressed="false">
+    <strong id="tf-count-overdue">1</strong><span>Overdue (UTC)</span>
+  </button>
+</section>
+
+<div class="tf-layout">
+  <aside class="tf-panel" aria-label="Projects">
+    <h2>Projects</h2>
+    <div id="tf-projects" class="tf-projects">
+      {seed.projects.map((p, i) => (
+        <button type="button" class="tf-proj-btn" aria-current={i === 0 ? "true" : undefined} data-project={p.id}>
+          <strong>{p.name}</strong>
+          <small>{p.description}</small>
+        </button>
+      ))}
+    </div>
+    <details class="tf-details" id="tf-new-proj-box">
+      <summary>New project</summary>
+      <form id="tf-proj-form" class="tf-form" novalidate>
+        <div class="tf-field">
+          <label for="tf-proj-name">Project name</label>
+          <input id="tf-proj-name" name="name" maxlength="100" required placeholder="e.g. Mobile refresh"/>
+        </div>
+        <div class="tf-field">
+          <label for="tf-proj-desc">Description</label>
+          <textarea id="tf-proj-desc" name="description" maxlength="2000" placeholder="Optional summary"></textarea>
+        </div>
+        <div id="tf-proj-err" class="tf-msg tf-err tf-hidden" role="alert"></div>
+        <button type="submit" class="tf-btn tf-btn-primary tf-btn-sm">Create project</button>
+      </form>
+    </details>
+    <hr class="tf-divider"/>
+    <button type="button" class="tf-btn tf-btn-danger tf-btn-sm" id="tf-del-proj" style="width:100%">Delete selected project</button>
+    <div id="tf-del-proj-confirm" class="tf-hidden" style="margin-top:.65rem">
+      <p class="tf-note" style="color:var(--ink);margin-bottom:.5rem">Remove this project and its tasks from local demo data?</p>
+      <div class="tf-actions">
+        <button type="button" class="tf-btn tf-btn-danger tf-btn-sm" id="tf-del-proj-yes">Confirm</button>
+        <button type="button" class="tf-btn tf-btn-sm" id="tf-del-proj-no">Cancel</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="tf-panel" aria-label="Tasks">
+    <div class="tf-head" style="margin-bottom:.4rem">
+      <div>
+        <h2 id="tf-active-name" style="font-size:1.35rem">{seed.projects[0]!.name}</h2>
+        <p id="tf-active-desc" class="tf-note">{seed.projects[0]!.description}</p>
+      </div>
+    </div>
+
+    <details class="tf-details" id="tf-add-box" style="margin:.75rem 0">
+      <summary>Add task</summary>
+      <form id="tf-task-form" class="tf-form" novalidate>
+        <div class="tf-field">
+          <label for="tf-title">Task title</label>
+          <input id="tf-title" name="title" maxlength="160" required placeholder="e.g. Verify production smoke checks"/>
+        </div>
+        <div class="tf-field">
+          <label for="tf-desc">Description</label>
+          <textarea id="tf-desc" name="description" maxlength="5000" placeholder="Optional details"></textarea>
+        </div>
+        <div class="tf-grid">
+          <div class="tf-field">
+            <label for="tf-status-in">Status</label>
+            <select id="tf-status-in" name="status">
+              <option value="todo">To do</option>
+              <option value="in_progress">In progress</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="tf-field">
+            <label for="tf-priority-in">Priority</label>
+            <select id="tf-priority-in" name="priority">
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="tf-field">
+            <label for="tf-due-in">Due date (UTC)</label>
+            <input id="tf-due-in" name="dueDate" type="date"/>
+          </div>
+        </div>
+        <div id="tf-task-err" class="tf-msg tf-err tf-hidden" role="alert"></div>
+        <div class="tf-actions">
+          <button type="submit" class="tf-btn tf-btn-primary">Create task</button>
+        </div>
+      </form>
+    </details>
+
+    <hr class="tf-divider"/>
+
+    <div class="tf-filters" role="search" aria-label="Filter tasks">
+      <div class="tf-field">
+        <label for="tf-q">Search tasks</label>
+        <input id="tf-q" type="search" placeholder="Search title or description"/>
+      </div>
+      <div class="tf-field">
+        <label for="tf-f-status">Status</label>
+        <select id="tf-f-status">
+          <option value="">All statuses</option>
+          <option value="todo">To do</option>
+          <option value="in_progress">In progress</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+      <div class="tf-field">
+        <label for="tf-f-priority">Priority</label>
+        <select id="tf-f-priority">
+          <option value="">All priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <button type="button" class="tf-btn" id="tf-clear-filters">Clear</button>
+    </div>
+
+    <ul id="tf-list" class="tf-task-list">
+      {seed.tasks.filter((t) => t.projectId === seed.projects[0]!.id).map((t) => (
+        <li class="tf-task">
+          <div class="tf-task-top">
+            <div>
+              <div class="tf-task-title">{t.title}</div>
+              {t.description && <p class="tf-task-desc">{t.description}</p>}
+            </div>
+            <div class="tf-meta">
+              <span class={"tf-badge tf-b-" + t.status}>{statusLabel[t.status]}</span>
+              <span class={"tf-badge tf-b-" + t.priority}>{priorityLabel[t.priority]}</span>
+              {t.dueDate && <span class="tf-badge tf-b-low">{t.dueDate}</span>}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>
+
+<section class="tf-panel" style="margin-top:1.25rem">
+  <details class="tf-details" id="tf-inspector">
+    <summary>Inspect simulated API payload &amp; local state</summary>
+    <p class="tf-note">No network requests are made. This mirrors TaskFlow's REST contract for learning and verification.</p>
+    <pre id="tf-payload" class="tf-code" tabindex="0">{JSON.stringify({ mode: "static-seed", projectCount: seed.projects.length, taskCount: seed.tasks.length, note: "Enable JS to inspect live actions." }, null, 2)}</pre>
+  </details>
+</section>
+</main>
+
+<script is:inline define:vars={{ seedJson }}>
+(() => {
+  const KEY = "stackatlas-taskflow-demo-v1";
+  const STATUS_LABEL = { todo: "To do", in_progress: "In progress", done: "Done" };
+  const PRIORITY_LABEL = { low: "Low", medium: "Medium", high: "High" };
+  const STATUSES = ["todo", "in_progress", "done"];
+  const PRIORITIES = ["low", "medium", "high"];
+  const BUCKETS = ["", "open", "completed", "overdue"];
+  const seed = JSON.parse(seedJson);
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const todayUtc = () => new Date().toISOString().slice(0, 10);
+  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !s.startsWith("0000") && !Number.isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+  const uid = (prefix) => prefix + "-" + (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+  let storageOk = true;
+  function validState(s) {
+    return s && Array.isArray(s.projects) && s.projects.length > 0 && Array.isArray(s.tasks) &&
+      s.projects.every((p) => p && typeof p.id === "string" && typeof p.name === "string" && typeof p.description === "string") &&
+      s.tasks.every((t) => t && typeof t.id === "string" && typeof t.projectId === "string" && typeof t.title === "string" && STATUSES.includes(t.status) && PRIORITIES.includes(t.priority));
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return clone(seed);
+      const parsed = JSON.parse(raw);
+      return validState(parsed) ? parsed : clone(seed);
+    } catch {
+      storageOk = false;
+      return clone(seed);
+    }
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      storageOk = false;
+    }
+  }
+
+  let state = loadState();
+  const params = new URLSearchParams(location.search);
+  let activeProject = state.projects.some((p) => p.id === params.get("project")) ? params.get("project") : state.projects[0].id;
+  let filter = {
+    q: params.get("q") || "",
+    status: STATUSES.includes(params.get("status")) ? params.get("status") : "",
+    priority: PRIORITIES.includes(params.get("priority")) ? params.get("priority") : "",
+    bucket: BUCKETS.includes(params.get("bucket") || "") ? (params.get("bucket") || "") : "",
+  };
+  let editingId = null;
+  let confirmingDeleteId = null;
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, children = []) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "text") node.textContent = v;
+      else if (k === "class") node.className = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of children) if (c) node.append(c);
+    return node;
+  };
+
+  function announce(msg, isError = false) {
+    const s = $("tf-status");
+    s.textContent = msg + (!storageOk ? " (storage unavailable — keeping in memory)" : "");
+    s.className = "tf-msg " + (isError ? "tf-err" : "tf-ok");
+  }
+  function record(action, input, output) {
+    $("tf-payload").textContent = JSON.stringify({ action, input, result: output, savedToLocalStorage: storageOk }, null, 2);
+  }
+  function syncUrl() {
+    const next = new URLSearchParams();
+    if (activeProject !== state.projects[0].id) next.set("project", activeProject);
+    if (filter.q) next.set("q", filter.q);
+    if (filter.status) next.set("status", filter.status);
+    if (filter.priority) next.set("priority", filter.priority);
+    if (filter.bucket) next.set("bucket", filter.bucket);
+    const qs = next.toString();
+    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "")); } catch {}
+  }
+  function isOverdue(t) {
+    return t.status !== "done" && t.dueDate !== null && t.dueDate < todayUtc();
+  }
+  function getProject() {
+    return state.projects.find((p) => p.id === activeProject) || state.projects[0];
+  }
+  function render() {
+    const proj = getProject();
+    activeProject = proj.id;
+    const allTasks = state.tasks.filter((t) => t.projectId === proj.id);
+    const counts = {
+      total: allTasks.length,
+      open: allTasks.filter((t) => t.status !== "done").length,
+      completed: allTasks.filter((t) => t.status === "done").length,
+      overdue: allTasks.filter(isOverdue).length,
+    };
+    $("tf-count-total").textContent = String(counts.total);
+    $("tf-count-open").textContent = String(counts.open);
+    $("tf-count-completed").textContent = String(counts.completed);
+    $("tf-count-overdue").textContent = String(counts.overdue);
+    document.querySelectorAll(".tf-stat").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.bucket === filter.bucket));
+    });
+
+    const projWrap = $("tf-projects");
+    projWrap.replaceChildren(...state.projects.map((p) => {
+      const c = state.tasks.filter((t) => t.projectId === p.id).length;
+      return el("button", {
+        type: "button",
+        class: "tf-proj-btn",
+        "aria-current": p.id === proj.id ? "true" : null,
+        onclick: () => {
+          activeProject = p.id;
+          editingId = null;
+          confirmingDeleteId = null;
+          $("tf-del-proj-confirm").classList.add("tf-hidden");
+          syncUrl();
+          render();
+          record("GET /api/v1/projects/" + p.id + "/tasks", { projectId: p.id }, { total: c });
+        },
+      }, [
+        el("strong", { text: p.name }),
+        el("small", { text: (p.description ? p.description + " · " : "") + c + (c === 1 ? " task" : " tasks") }),
+      ]);
+    }));
+
+    $("tf-del-proj").disabled = state.projects.length <= 1;
+    $("tf-active-name").textContent = proj.name;
+    $("tf-active-desc").textContent = proj.description || "No description provided.";
+
+    const q = filter.q.trim().toLowerCase();
+    const visible = allTasks.filter((t) => {
+      if (filter.status && t.status !== filter.status) return false;
+      if (filter.priority && t.priority !== filter.priority) return false;
+      if (filter.bucket === "open" && t.status === "done") return false;
+      if (filter.bucket === "completed" && t.status !== "done") return false;
+      if (filter.bucket === "overdue" && !isOverdue(t)) return false;
+      if (q && !(t.title.toLowerCase().includes(q) || (t.description || "").toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    const list = $("tf-list");
+    if (!visible.length) {
+      list.replaceChildren(el("li", { class: "tf-empty" }, [
+        el("p", { style: "margin:0 0 .6rem", text: allTasks.length ? "No tasks match the active filters." : "No tasks in this project yet. Open \"Add task\" above to create one." }),
+        allTasks.length ? el("button", { type: "button", class: "tf-btn tf-btn-sm", text: "Clear filters", onclick: clearFilters }) : null,
+      ]));
+      return;
+    }
+
+    list.replaceChildren(...visible.map((t) => {
+      if (editingId === t.id) {
+        const titleIn = el("input", { id: "edit-title-" + t.id, type: "text", maxlength: 160, required: true, value: t.title });
+        const descIn = el("textarea", { id: "edit-desc-" + t.id, maxlength: 5000 });
+        descIn.value = t.description || "";
+        const statusIn = el("select", { id: "edit-status-" + t.id }, STATUSES.map((s) => el("option", { value: s, selected: t.status === s, text: STATUS_LABEL[s] })));
+        const prioIn = el("select", { id: "edit-prio-" + t.id }, PRIORITIES.map((p) => el("option", { value: p, selected: t.priority === p, text: PRIORITY_LABEL[p] })));
+        const dueIn = el("input", { id: "edit-due-" + t.id, type: "date", value: t.dueDate || "" });
+        const errBox = el("div", { class: "tf-msg tf-err tf-hidden", role: "alert" });
+        const form = el("form", {
+          class: "tf-form",
+          novalidate: true,
+          onsubmit: (e) => {
+            e.preventDefault();
+            const title = titleIn.value.trim();
+            const description = descIn.value.trim();
+            const due = dueIn.value.trim();
+            if (!title) { errBox.textContent = "Task title is required."; errBox.classList.remove("tf-hidden"); titleIn.focus(); return; }
+            if (due && !isDate(due)) { errBox.textContent = "Enter a valid due date (YYYY-MM-DD)."; errBox.classList.remove("tf-hidden"); dueIn.focus(); return; }
+            const patch = { title, description, status: statusIn.value, priority: prioIn.value, dueDate: due || null };
+            Object.assign(t, patch);
+            editingId = null;
+            saveState();
+            render();
+            record("PATCH /api/v1/tasks/" + t.id, patch, t);
+            announce("Saved \"" + t.title + "\".");
+          },
+        }, [
+          el("div", { class: "tf-field" }, [el("label", { for: "edit-title-" + t.id, text: "Edit task title" }), titleIn]),
+          el("div", { class: "tf-field" }, [el("label", { for: "edit-desc-" + t.id, text: "Description" }), descIn]),
+          el("div", { class: "tf-grid" }, [
+            el("div", { class: "tf-field" }, [el("label", { for: "edit-status-" + t.id, text: "Status" }), statusIn]),
+            el("div", { class: "tf-field" }, [el("label", { for: "edit-prio-" + t.id, text: "Priority" }), prioIn]),
+            el("div", { class: "tf-field" }, [el("label", { for: "edit-due-" + t.id, text: "Due date (UTC)" }), dueIn]),
+          ]),
+          errBox,
+          el("div", { class: "tf-actions" }, [
+            el("button", { type: "submit", class: "tf-btn tf-btn-primary tf-btn-sm", text: "Save changes" }),
+            el("button", { type: "button", class: "tf-btn tf-btn-sm", text: "Clear date", onclick: () => { dueIn.value = ""; } }),
+            el("button", { type: "button", class: "tf-btn tf-btn-sm", text: "Cancel", onclick: () => { editingId = null; render(); } }),
+          ]),
+        ]);
+        return el("li", { class: "tf-task", "aria-label": "Editing " + t.title }, [form]);
+      }
+
+      const quickStatus = el("select", {
+        "aria-label": "Status for " + t.title,
+        onchange: (e) => {
+          t.status = e.target.value;
+          saveState();
+          render();
+          record("PATCH /api/v1/tasks/" + t.id, { status: t.status }, t);
+          announce("Updated \"" + t.title + "\" to " + STATUS_LABEL[t.status] + ".");
+        },
+      }, STATUSES.map((s) => el("option", { value: s, selected: t.status === s, text: STATUS_LABEL[s] })));
+
+      const overdue = isOverdue(t);
+      const controls = confirmingDeleteId === t.id
+        ? el("div", { class: "tf-task-controls" }, [
+            el("span", { class: "tf-note", style: "color:var(--ink)", text: "Delete this task?" }),
+            el("button", { type: "button", class: "tf-btn tf-btn-danger tf-btn-sm", text: "Confirm delete", onclick: () => {
+              state.tasks = state.tasks.filter((x) => x.id !== t.id);
+              confirmingDeleteId = null;
+              saveState();
+              render();
+              record("DELETE /api/v1/tasks/" + t.id, { id: t.id }, { status: 204 });
+              announce("Deleted \"" + t.title + "\".");
+            } }),
+            el("button", { type: "button", class: "tf-btn tf-btn-sm", text: "Cancel", onclick: () => { confirmingDeleteId = null; render(); } }),
+          ])
+        : el("div", { class: "tf-task-controls" }, [
+            quickStatus,
+            el("button", { type: "button", class: "tf-btn tf-btn-sm", text: "Edit", "aria-label": "Edit " + t.title, onclick: () => { editingId = t.id; confirmingDeleteId = null; render(); const input = $("edit-title-" + t.id); if (input) input.focus(); } }),
+            el("button", { type: "button", class: "tf-btn tf-btn-danger tf-btn-sm", text: "Delete", "aria-label": "Delete " + t.title, onclick: () => { confirmingDeleteId = t.id; render(); } }),
+          ]);
+
+      return el("li", { class: "tf-task" }, [
+        el("div", { class: "tf-task-top" }, [
+          el("div", {}, [
+            el("div", { class: "tf-task-title", text: t.title }),
+            t.description ? el("p", { class: "tf-task-desc", text: t.description }) : null,
+          ]),
+          el("div", { class: "tf-meta" }, [
+            el("span", { class: "tf-badge tf-b-" + t.status, text: STATUS_LABEL[t.status] }),
+            el("span", { class: "tf-badge tf-b-" + t.priority, text: PRIORITY_LABEL[t.priority] }),
+            t.dueDate ? el("span", { class: "tf-badge " + (overdue ? "tf-b-overdue" : "tf-b-low"), text: (overdue ? "Overdue · " : "Due ") + t.dueDate }) : null,
+          ]),
+        ]),
+        controls,
+      ]);
+    }));
+  }
+
+  function clearFilters() {
+    filter = { q: "", status: "", priority: "", bucket: "" };
+    $("tf-q").value = "";
+    $("tf-f-status").value = "";
+    $("tf-f-priority").value = "";
+    syncUrl();
+    render();
+    announce("Filters cleared.");
+  }
+
+  $("tf-q").value = filter.q;
+  $("tf-f-status").value = filter.status;
+  $("tf-f-priority").value = filter.priority;
+  $("tf-q").addEventListener("input", (e) => { filter.q = e.target.value; syncUrl(); render(); });
+  $("tf-f-status").addEventListener("change", (e) => { filter.status = e.target.value; syncUrl(); render(); });
+  $("tf-f-priority").addEventListener("change", (e) => { filter.priority = e.target.value; syncUrl(); render(); });
+  $("tf-clear-filters").addEventListener("click", clearFilters);
+
+  document.querySelectorAll(".tf-stat").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filter.bucket = btn.dataset.bucket === filter.bucket ? "" : btn.dataset.bucket;
+      syncUrl();
+      render();
+    });
+  });
+
+  $("tf-task-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const err = $("tf-task-err");
+    err.classList.add("tf-hidden");
+    const title = $("tf-title").value.trim();
+    const description = $("tf-desc").value.trim();
+    const status = $("tf-status-in").value;
+    const priority = $("tf-priority-in").value;
+    const due = $("tf-due-in").value.trim();
+    if (!title) { err.textContent = "Task title is required."; err.classList.remove("tf-hidden"); $("tf-title").focus(); return; }
+    if (due && !isDate(due)) { err.textContent = "Enter a valid due date (YYYY-MM-DD)."; err.classList.remove("tf-hidden"); $("tf-due-in").focus(); return; }
+    const created = { id: uid("task"), projectId: getProject().id, title, description, status, priority, dueDate: due || null };
+    state.tasks.unshift(created);
+    saveState();
+    e.target.reset();
+    $("tf-priority-in").value = "medium";
+    render();
+    record("POST /api/v1/projects/" + created.projectId + "/tasks", { title, description, status, priority, dueDate: created.dueDate }, created);
+    announce("Created \"" + created.title + "\".");
+  });
+
+  $("tf-proj-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const err = $("tf-proj-err");
+    err.classList.add("tf-hidden");
+    const name = $("tf-proj-name").value.trim();
+    const description = $("tf-proj-desc").value.trim();
+    if (!name) { err.textContent = "Project name is required."; err.classList.remove("tf-hidden"); $("tf-proj-name").focus(); return; }
+    const created = { id: uid("proj"), name, description, role: "owner" };
+    state.projects.push(created);
+    activeProject = created.id;
+    saveState();
+    e.target.reset();
+    $("tf-new-proj-box").open = false;
+    syncUrl();
+    render();
+    record("POST /api/v1/projects", { name, description }, created);
+    announce("Created project \"" + created.name + "\".");
+  });
+
+  $("tf-del-proj").addEventListener("click", () => {
+    if (state.projects.length <= 1) return;
+    $("tf-del-proj-confirm").classList.remove("tf-hidden");
+    $("tf-del-proj-yes").focus();
+  });
+  $("tf-del-proj-no").addEventListener("click", () => {
+    $("tf-del-proj-confirm").classList.add("tf-hidden");
+    $("tf-del-proj").focus();
+  });
+  $("tf-del-proj-yes").addEventListener("click", () => {
+    const removed = getProject();
+    if (state.projects.length <= 1) return;
+    state.projects = state.projects.filter((p) => p.id !== removed.id);
+    state.tasks = state.tasks.filter((t) => t.projectId !== removed.id);
+    activeProject = state.projects[0].id;
+    $("tf-del-proj-confirm").classList.add("tf-hidden");
+    saveState();
+    syncUrl();
+    render();
+    record("DELETE /api/v1/projects/" + removed.id, { id: removed.id }, { status: 204 });
+    announce("Deleted project \"" + removed.name + "\".");
+  });
+
+  $("tf-reset").addEventListener("click", () => {
+    $("tf-reset-confirm").classList.remove("tf-hidden");
+    $("tf-reset-yes").focus();
+  });
+  $("tf-reset-no").addEventListener("click", () => {
+    $("tf-reset-confirm").classList.add("tf-hidden");
+    $("tf-reset").focus();
+  });
+  $("tf-reset-yes").addEventListener("click", () => {
+    state = clone(seed);
+    activeProject = state.projects[0].id;
+    filter = { q: "", status: "", priority: "", bucket: "" };
+    editingId = null;
+    confirmingDeleteId = null;
+    $("tf-q").value = "";
+    $("tf-f-status").value = "";
+    $("tf-f-priority").value = "";
+    $("tf-reset-confirm").classList.add("tf-hidden");
+    try { localStorage.removeItem(KEY); } catch { storageOk = false; }
+    syncUrl();
+    render();
+    record("RESET localStorage", { key: KEY }, { projects: state.projects.length, tasks: state.tasks.length });
+    announce("Demo data reset.");
+  });
+
+  render();
+  record("INIT localStorage", { key: KEY, restoredFromStorage: storageOk }, { projects: state.projects.length, tasks: state.tasks.length });
+})();
+</script>
+</Shell>

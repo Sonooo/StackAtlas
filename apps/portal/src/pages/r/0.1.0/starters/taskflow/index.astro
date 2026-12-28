@@ -1,12 +1,13 @@
 ---
 import Shell from "../../../../../Shell.astro"
 import List from "../../../../../List.astro"
-import {library} from "../../../../../library"
+import {base,library} from "../../../../../library"
 const items=library()
 ---
 <Shell title="Build TaskFlow" active="TaskFlow"><main id="main" class="wrap">
 <div class="crumb"><a href="/">Overview</a> / TaskFlow</div>
 <h1>Build TaskFlow</h1><p class="lead">A shared project and task manager with React, Express and PostgreSQL. Work through the experimental recipes in dependency order.</p>
+<div style="display:flex;flex-wrap:wrap;gap:.75rem;margin:1rem 0"><a href={base+"/starters/taskflow/demo/"} style="display:inline-flex;align-items:center;gap:.4rem;font-weight:600;padding:.6rem 1rem;border-radius:.6rem;background:var(--soft);border:1px solid var(--blue);color:var(--blue)">Try interactive demo (no Docker or database) →</a></div>
 <aside class="callout">Use Node 24.12.0, npm 11.6.2 and Docker Compose v2. Save files under the same root, preserving paths. In the repository, start in starters/taskflow. Run each checkpoint only after adding its files.</aside>
 <h2>Run the full checkout</h2>
 <p>Start Docker. Skip setup if you already have a local .env. Seeding is optional.</p>
