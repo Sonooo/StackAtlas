@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
-  "installCommand": "npm ci --engine-strict=false",
+  "installCommand": "npm_config_engine_strict=false npx --yes npm@11.6.2 ci --no-audit --no-fund",
   "buildCommand": "npm run build",
   "outputDirectory": "apps/portal/dist",
   "trailingSlash": true
