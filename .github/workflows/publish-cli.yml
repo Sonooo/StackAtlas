@@ -37,6 +37,7 @@ jobs:
       - run: npm run validate
       - run: npm run build:cli
       - run: npm test
-      - run: npm publish ./packages/cli --provenance --access public
+      - run: npm publish --provenance --access public
+        working-directory: packages/cli
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
