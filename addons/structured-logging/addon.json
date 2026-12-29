@@ -1,0 +1,29 @@
+{
+  "id": "structured-logging",
+  "title": "Structured JSON logging",
+  "version": "0.1.0",
+  "category": "observability",
+  "status": "experimental",
+  "license": "MIT",
+  "summary": "Zero-dependency JSON logger with secret redaction, requestId correlation and Express middleware.",
+  "compatibleStacks": ["taskflow", "minimal-api"],
+  "requires": [],
+  "env": [
+    {
+      "key": "LOG_LEVEL",
+      "default": "info",
+      "description": "Minimum level: info, warn or error."
+    }
+  ],
+  "files": [
+    "src/addons/logging/logger.ts",
+    "src/addons/logging/middleware.ts",
+    "src/addons/logging/logger.test.ts"
+  ],
+  "integrationSteps": [
+    "Register requestLogger() right after security middleware in Express (before route handlers).",
+    "Log failures with log('error', 'event_name', { requestId, err: error.message }) — never log bodies, cookies or tokens.",
+    "Run your log aggregator or inspect JSON lines via docker compose logs api."
+  ],
+  "verifyCommand": "node --test src/addons/logging/logger.test.ts"
+}

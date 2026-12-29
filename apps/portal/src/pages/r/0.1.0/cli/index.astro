@@ -1,0 +1,110 @@
+---
+import Shell from "../../../../Shell.astro"
+import {base} from "../../../../library"
+import {buildRegistry} from "../../../../extensions"
+const registry = buildRegistry()
+const registryHref = base + "/downloads/registry.json"
+---
+<Shell title="CLI, stacks & add-ons" active="TaskFlow">
+<style is:inline>
+.cli-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.cli-card{border:1px solid var(--line);border-radius:.9rem;padding:1.2rem;background:var(--paper);display:grid;gap:.65rem;align-content:start}
+.cli-card h3{font-size:1.18rem}
+.cli-card p{margin:0}
+.cli-meta{display:flex;flex-wrap:wrap;gap:.4rem}
+.cli-badge{font:600 .78rem/1.2 ui-monospace,monospace;padding:.24rem .55rem;border-radius:999px;border:1px solid var(--line);background:var(--wash);color:var(--ink)}
+.cli-pre{overflow:auto;background:var(--wash);border:1px solid var(--line);border-radius:.65rem;padding:.8rem;font:500 .84rem/1.5 ui-monospace,monospace;margin:0;color:var(--ink)}
+.cli-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.cli-btn{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;padding:.52rem .9rem;border-radius:.55rem;background:var(--blue);color:#fff;border:1px solid var(--blue);text-decoration:none}
+:root[data-theme="dark"] .cli-btn:not(.cli-btn-alt){color:#0c1629}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .cli-btn:not(.cli-btn-alt){color:#0c1629}}
+.cli-btn-alt{background:var(--soft);color:var(--blue)}
+.cli-btn:hover{filter:brightness(1.06);text-decoration:none}
+.cli-addon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:1rem 0}
+.cli-steps{margin:0;padding-left:1.2rem;color:var(--muted);font-size:.92rem;display:grid;gap:.3rem}
+.callout a{text-decoration:underline}
+@media(max-width:760px){.cli-grid{grid-template-columns:1fr}}
+</style>
+<main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / CLI &amp; stacks</div>
+<h1>CLI, stacks &amp; add-ons</h1>
+<p class="lead">Scaffold verified boilerplates, install add-on modules, check project drift and read tailored enhancement guides from one command — without AI or an account.</p>
+
+<aside class="callout">
+  <strong>Experimental v0.1.0 package.</strong> <code>create-stackatlas</code> lives in <code>packages/cli/</code> in the repository and consumes the static <a href={registryHref}>registry.json</a> manifest. Until published to the npm registry, run it from the repo via <code>node packages/cli/dist/cli.js</code> after <code>npm run build</code>.
+</aside>
+
+<section style="margin:1.5rem 0">
+  <h2>Quick commands</h2>
+  <pre class="cli-pre" tabindex="0" aria-label="CLI commands"># Interactive picker (when published to npm)
+npx create-stackatlas
+
+# Scaffold directly
+npx create-stackatlas my-api --stack minimal-api
+npx create-stackatlas my-app --stack taskflow
+
+# Browse stacks and add-ons
+npx create-stackatlas list
+
+# Enhance and diagnose an existing StackAtlas project
+npx create-stackatlas add structured-logging
+npx create-stackatlas doctor
+npx create-stackatlas guide
+
+# Offline usage against extracted downloads folder
+npx create-stackatlas my-api --stack minimal-api --registry ./r/0.1.0/downloads</pre>
+</section>
+
+<section style="margin:2rem 0">
+  <h2>Available starter stacks ({registry.stacks.length})</h2>
+  <div class="cli-grid">
+    {registry.stacks.map((s) => (
+      <article class="cli-card">
+        <div class="cli-meta">
+          <span class="cli-badge">{s.architecture}</span>
+          <span class="cli-badge">{s.requiresDocker ? "Docker / Postgres" : "Zero-Docker"}</span>
+          <span class="cli-badge">{(s.bytes / 1024).toFixed(1)} KB</span>
+        </div>
+        <h3>{s.title}</h3>
+        <p>{s.summary}</p>
+        <pre class="cli-pre" tabindex="0">{s.setupCommands.join("\n")}</pre>
+        <div class="cli-actions">
+          <a class="cli-btn" href={base + "/downloads/" + s.file} download={s.file}>Download {s.file}</a>
+          <a class="cli-btn cli-btn-alt" href={s.guidePath}>View guide</a>
+        </div>
+        <p style="font-size:.82rem;word-break:break-all">SHA-256: <code>{s.sha256}</code></p>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section style="margin:2rem 0">
+  <h2>Reusable add-on modules ({registry.addons.length})</h2>
+  <p>Each add-on carries SHA-256 integrity checks, environment variable docs, manual integration steps and a standalone verification command. No hidden AST edits.</p>
+  <div class="cli-addon-grid">
+    {registry.addons.map((a) => (
+      <article class="cli-card">
+        <div class="cli-meta">
+          <span class="cli-badge">{a.category}</span>
+          <span class="cli-badge">v{a.version}</span>
+          <span class="cli-badge">{a.compatibleStacks.join(" · ")}</span>
+        </div>
+        <h3>{a.title}</h3>
+        <p>{a.summary}</p>
+        <pre class="cli-pre" tabindex="0">npx create-stackatlas add {a.id}</pre>
+        {a.requires.length > 0 && <p style="font-size:.88rem"><strong>Requires:</strong> {a.requires.join(", ")}</p>}
+        <ol class="cli-steps">
+          {a.integrationSteps.map((step) => <li>{step}</li>)}
+        </ol>
+        <p style="font-size:.84rem"><strong>Verify:</strong> <code>{a.verifyCommand}</code></p>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section class="callout">
+  <h2 style="font-size:1.25rem;margin-bottom:.4rem">More non-AI developer tools</h2>
+  <p style="margin:0;color:var(--ink)">Plan your stack with the <a href={base + "/tools/architecture/"}>Architecture Decision Picker</a> or prepare for release day with the <a href={base + "/tools/launch/"}>Pre-Launch Checklist &amp; Incident Runbooks</a>.</p>
+</section>
+</main>
+</Shell>

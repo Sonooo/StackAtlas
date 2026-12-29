@@ -1,0 +1,39 @@
+{
+  "id": "s3-uploads",
+  "title": "Presigned object uploads",
+  "version": "0.1.0",
+  "category": "integrations",
+  "status": "experimental",
+  "license": "MIT",
+  "summary": "Safe upload validator (MIME allowlist, size cap, UUID object keys) plus local MinIO Compose profile.",
+  "compatibleStacks": ["taskflow", "minimal-api"],
+  "requires": [],
+  "env": [
+    {
+      "key": "S3_BUCKET",
+      "default": "taskflow-dev",
+      "description": "Target S3/R2/MinIO bucket name."
+    },
+    {
+      "key": "S3_ENDPOINT",
+      "default": "http://127.0.0.1:9000",
+      "description": "Local MinIO endpoint."
+    },
+    {
+      "key": "MAX_UPLOAD_BYTES",
+      "default": "5242880",
+      "description": "Maximum allowed upload size (5 MiB)."
+    }
+  ],
+  "files": [
+    "compose.minio.yaml",
+    "src/addons/uploads/policy.ts",
+    "src/addons/uploads/policy.test.ts"
+  ],
+  "integrationSteps": [
+    "Validate filename, contentType and sizeBytes on the server using validateUpload() before signing a PUT URL.",
+    "Always use the generated UUID objectKey — never trust the user-supplied filename as a storage path.",
+    "Set private bucket access and serve downloads via short-lived presigned GET URLs or an authenticated proxy."
+  ],
+  "verifyCommand": "node --test src/addons/uploads/policy.test.ts"
+}

@@ -1,0 +1,238 @@
+---
+import Shell from "../../../../../Shell.astro"
+import {base} from "../../../../../library"
+---
+<Shell title="Architecture decision picker" active="Overview">
+<style is:inline>
+.adp-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;align-items:start;margin:1.25rem 0}
+.adp-panel{border:1px solid var(--line);border-radius:.9rem;padding:1.2rem;background:var(--paper);display:grid;gap:.9rem}
+.adp-field{display:grid;gap:.35rem}
+.adp-field label{font-weight:600;font-size:.92rem;color:var(--ink)}
+.adp-field select{width:100%;font:inherit;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.55rem;background:var(--paper);color:var(--ink)}
+.adp-title{font-size:1.35rem;color:var(--ink)}
+.adp-pre{overflow:auto;background:var(--wash);border:1px solid var(--line);border-radius:.65rem;padding:.85rem;font:500 .82rem/1.45 ui-monospace,monospace;color:var(--ink);margin:0;max-height:360px}
+.adp-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.adp-btn{font:600 .9rem/1.2 system-ui,sans-serif;border:1px solid var(--line);border-radius:.55rem;padding:.58rem .95rem;background:var(--paper);color:var(--ink);cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
+.adp-btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme="dark"] .adp-btn-primary{color:#0c1629}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .adp-btn-primary{color:#0c1629}}
+.adp-btn:hover{filter:brightness(1.06);border-color:var(--blue);text-decoration:none}
+.adp-list{margin:0;padding-left:1.2rem;color:var(--muted);display:grid;gap:.3rem}
+.callout a{text-decoration:underline}
+@media(max-width:860px){.adp-layout{grid-template-columns:1fr}}
+</style>
+<main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / Architecture picker</div>
+<h1>Architecture decision picker</h1>
+<p class="lead">Answer seven practical questions to get a rule-based architecture recommendation, trade-offs and a downloadable Markdown ADR — completely local, with zero AI.</p>
+
+<div class="adp-layout">
+  <form class="adp-panel" id="adp-form" aria-label="Architecture requirements">
+    <h2 style="font-size:1.2rem">Project profile</h2>
+    <div class="adp-field">
+      <label for="adp-team">Team size</label>
+      <select id="adp-team">
+        <option value="solo">Solo / 1–2 developers</option>
+        <option value="small" selected>Small team (3–10 developers)</option>
+        <option value="org">Multiple teams (10+ developers)</option>
+      </select>
+    </div>
+    <div class="adp-field">
+      <label for="adp-surface">Application type</label>
+      <select id="adp-surface">
+        <option value="fullstack" selected>Full-stack web app (UI + API + Auth)</option>
+        <option value="api">API / backend service only</option>
+        <option value="static">Content, docs or marketing site</option>
+      </select>
+    </div>
+    <div class="adp-field">
+      <label for="adp-traffic">Expected initial load</label>
+      <select id="adp-traffic">
+        <option value="low" selected>Low / MVP (&lt; 50 RPS)</option>
+        <option value="medium">Growing (50–500 RPS)</option>
+        <option value="high">High / bursty (500+ RPS)</option>
+      </select>
+    </div>
+    <div class="adp-field">
+      <label for="adp-docker">Infrastructure preference</label>
+      <select id="adp-docker">
+        <option value="docker" selected>Docker Compose / Linux VM</option>
+        <option value="nodocker">Zero-Docker / serverless managed</option>
+      </select>
+    </div>
+    <div class="adp-field">
+      <label for="adp-data">Data model</label>
+      <select id="adp-data">
+        <option value="relational" selected>Relational (accounts, RBAC, orders, tasks)</option>
+        <option value="simple">Single-file / low-write MVP</option>
+      </select>
+    </div>
+    <div class="adp-field">
+      <label for="adp-async">Background jobs / events</label>
+      <select id="adp-async">
+        <option value="none" selected>None needed initially</option>
+        <option value="jobs">Emails, exports or webhooks (async queue)</option>
+      </select>
+    </div>
+    <div class="adp-field">
+      <label for="adp-compliance">Audit &amp; compliance</label>
+      <select id="adp-compliance">
+        <option value="standard" selected>Standard web security</option>
+        <option value="audit">Strict audit trail required</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="adp-panel" aria-live="polite" aria-label="Recommendation">
+    <h2 style="font-size:1.2rem">Recommendation</h2>
+    <div class="adp-title" id="adp-rec-title">Modular Monolith (TaskFlow profile)</div>
+    <p id="adp-rec-why" style="margin:0"></p>
+    <div>
+      <strong style="font-size:.9rem">Suggested starter &amp; add-ons</strong>
+      <ul class="adp-list" id="adp-rec-items"></ul>
+    </div>
+    <div>
+      <strong style="font-size:.9rem">Key trade-offs &amp; risks</strong>
+      <ul class="adp-list" id="adp-rec-tradeoffs"></ul>
+    </div>
+    <div class="adp-actions">
+      <button type="button" class="adp-btn adp-btn-primary" id="adp-download">Download ADR (.md)</button>
+      <a class="adp-btn" href={base + "/cli/"}>Open CLI &amp; stacks</a>
+    </div>
+    <pre class="adp-pre" id="adp-adr" tabindex="0" aria-label="Generated ADR preview"></pre>
+  </section>
+</div>
+
+<noscript>
+  <aside class="callout">JavaScript is disabled. As a rule of thumb: pick a static site for content, <code>minimal-api</code> for low-ops single services, and the <code>taskflow</code> modular monolith for most full-stack apps with auth and RBAC before considering microservices.</aside>
+</noscript>
+</main>
+
+<script is:inline>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fields = ["adp-team", "adp-surface", "adp-traffic", "adp-docker", "adp-data", "adp-async", "adp-compliance"];
+  let currentAdr = "";
+
+  function decide() {
+    const team = $("adp-team").value;
+    const surface = $("adp-surface").value;
+    const traffic = $("adp-traffic").value;
+    const docker = $("adp-docker").value;
+    const data = $("adp-data").value;
+    const asyncWork = $("adp-async").value;
+    const compliance = $("adp-compliance").value;
+
+    let title = "Modular Monolith (TaskFlow profile)";
+    let stack = "taskflow (React + Express 5 + PostgreSQL 17 + Docker)";
+    let why = "A single deployable modular monolith avoids distributed failure modes while preserving clean boundaries between auth, domain and persistence.";
+    const items = [];
+    const tradeoffs = [
+      "Revisit service extraction only when teams block each other's deploys or one workload scales far differently.",
+    ];
+
+    if (surface === "static") {
+      title = "Static Site + Optional Browser State";
+      stack = "Astro static portal (zero database, zero Docker)";
+      why = "Pre-rendered HTML on a CDN gives the lowest cost, smallest attack surface and offline-friendly portability.";
+      items.push("Host static output on Vercel, Cloudflare Pages or Nginx.");
+      items.push("Use Pagefind for local search and localStorage for client-only preferences.");
+      tradeoffs.push("Do not place secrets or multi-user authorization in client-side code.");
+    } else if (surface === "api" && (docker === "nodocker" || data === "simple") && traffic !== "high" && team !== "org") {
+      title = "Minimal Single-Service API";
+      stack = "minimal-api (Node 24 built-ins + node:sqlite)";
+      why = "Zero external runtime dependencies and instant local startup keep cognitive load and hosting cost minimal for an early service.";
+      items.push("Scaffold: npx create-stackatlas my-api --stack minimal-api");
+      items.push("Swap ItemStore to PostgreSQL before running multiple horizontal replicas.");
+      tradeoffs.push("SQLite is single-writer; plan migration to PostgreSQL if traffic grows or HA is required.");
+    } else if (team === "org" && traffic === "high") {
+      title = "Modular Monolith + Dedicated Worker / Service Boundaries";
+      stack = "Start from taskflow boundaries, then extract hot-path services with OpenAPI contracts";
+      why = "Even with multiple teams, start with explicit domain modules, contract tests and separate worker processes before splitting into many network services.";
+      items.push("Separate API and background worker deployments sharing PostgreSQL or a durable queue.");
+      items.push("Enforce independent CI, SLIs, structured logging and automated rollback per service.");
+      tradeoffs.push("Network hops add retries, tracing and partial-failure complexity — budget observability first.");
+    } else {
+      items.push("Scaffold: npx create-stackatlas my-app --stack taskflow");
+      if (docker === "nodocker") {
+        items.push("Hosting note: adapt starters/taskflow to hosted Neon Postgres (see Option B in the TaskFlow build guide).");
+        tradeoffs.push("Managed serverless Postgres avoids Docker, but verify connection pooling and per-instance rate limiting.");
+      }
+      if (traffic !== "low") {
+        items.push("Add connection pooling, read-heavy indexes and load tests (npm run test:load) before launch.");
+      }
+    }
+
+    if (surface !== "static") {
+      items.push("Add-on: npx create-stackatlas add structured-logging");
+      if (asyncWork === "jobs") {
+        items.push("Add-on: npx create-stackatlas add email-mailpit (and introduce a durable queue with idempotency keys).");
+      }
+      if (compliance === "audit") {
+        items.push("Add-on: npx create-stackatlas add audit-log (append-only DB permissions).");
+      }
+    }
+
+    $("adp-rec-title").textContent = title;
+    $("adp-rec-why").textContent = why;
+    $("adp-rec-items").replaceChildren(...items.map((text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      return li;
+    }));
+    $("adp-rec-tradeoffs").replaceChildren(...tradeoffs.map((text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      return li;
+    }));
+
+    const date = new Date().toISOString().slice(0, 10);
+    currentAdr = [
+      `# ADR: ${title}`,
+      "",
+      `- **Date**: ${date}`,
+      `- **Status**: Proposed`,
+      `- **Recommended baseline**: ${stack}`,
+      "",
+      "## Context",
+      `- Team size: ${team}`,
+      `- Application type: ${surface}`,
+      `- Expected load: ${traffic}`,
+      `- Infrastructure preference: ${docker}`,
+      `- Data model: ${data}`,
+      `- Background jobs: ${asyncWork}`,
+      `- Compliance: ${compliance}`,
+      "",
+      "## Decision",
+      why,
+      "",
+      "## Implementation steps",
+      ...items.map((x) => `- ${x}`),
+      "",
+      "## Consequences & trade-offs",
+      ...tradeoffs.map((x) => `- ${x}`),
+      "",
+      "## Revisit trigger",
+      "Re-evaluate when team coordination friction, p95 latency, or backup/recovery targets breach agreed thresholds.",
+      "",
+    ].join("\n");
+    $("adp-adr").textContent = currentAdr;
+  }
+
+  for (const id of fields) $(id).addEventListener("change", decide);
+  $("adp-download").addEventListener("click", () => {
+    const blob = new Blob([currentAdr], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "0001-architecture-decision.md";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  decide();
+})();
+</script>
+</Shell>

@@ -1,0 +1,29 @@
+{
+  "id": "password-reset",
+  "title": "Password reset tokens",
+  "version": "0.1.0",
+  "category": "identity",
+  "status": "experimental",
+  "license": "MIT",
+  "summary": "Single-use SHA-256 hashed password reset tokens, expiry policy and timing-safe verification helpers.",
+  "compatibleStacks": ["taskflow"],
+  "requires": ["email-mailpit"],
+  "env": [
+    {
+      "key": "RESET_TOKEN_TTL_MIN",
+      "default": "30",
+      "description": "Reset link lifetime in minutes."
+    }
+  ],
+  "files": [
+    "db/migrations/1700000000004_password_reset.sql",
+    "src/addons/auth/reset-token.ts",
+    "src/addons/auth/reset-token.test.ts"
+  ],
+  "integrationSteps": [
+    "Apply the migration after adjusting its sequence number to follow your latest migration.",
+    "Always return the same 200 message from POST /auth/forgot-password whether or not the email exists (prevent account enumeration).",
+    "On reset, consume token_hash atomically inside a transaction (UPDATE ... SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()), update password_hash, and revoke existing sessions."
+  ],
+  "verifyCommand": "node --test src/addons/auth/reset-token.test.ts"
+}

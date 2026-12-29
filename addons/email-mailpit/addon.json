@@ -1,0 +1,39 @@
+{
+  "id": "email-mailpit",
+  "title": "Transactional email & Mailpit",
+  "version": "0.1.0",
+  "category": "integrations",
+  "status": "experimental",
+  "license": "MIT",
+  "summary": "Typed mailer interface with local Mailpit Compose profile (zero paid SaaS keys required for development).",
+  "compatibleStacks": ["taskflow", "minimal-api"],
+  "requires": [],
+  "env": [
+    {
+      "key": "MAILPIT_HOST",
+      "default": "127.0.0.1",
+      "description": "Mailpit SMTP host for local dev."
+    },
+    {
+      "key": "MAILPIT_PORT",
+      "default": "1025",
+      "description": "Mailpit SMTP port."
+    },
+    {
+      "key": "MAIL_FROM",
+      "default": "no-reply@example.test",
+      "description": "Verified sender address."
+    }
+  ],
+  "files": [
+    "compose.mailpit.yaml",
+    "src/addons/email/mailer.ts",
+    "src/addons/email/mailer.test.ts"
+  ],
+  "integrationSteps": [
+    "Start Mailpit locally: docker compose -f compose.mailpit.yaml up -d",
+    "Open http://127.0.0.1:8025 to inspect captured messages.",
+    "Swap createMemoryMailer() for your production SMTP/HTTP provider adapter behind the same Mailer interface."
+  ],
+  "verifyCommand": "node --test src/addons/email/mailer.test.ts"
+}

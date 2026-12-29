@@ -1,0 +1,21 @@
+{
+  "name": "create-stackatlas",
+  "version": "0.1.0",
+  "description": "Scaffold verified, zero-AI full-stack boilerplates, add-ons and enhancement guides from StackAtlas.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "create-stackatlas": "./dist/cli.js",
+    "stackatlas": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/cli.js --banner:js=\"#!/usr/bin/env node\""
+  }
+}

@@ -66,8 +66,14 @@ export function buildTaskflowArchive(
   };
 }
 
-export function getTaskflowArchive(): BuiltArchive {
-  if (!cached) cached = buildTaskflowArchive();
+export function getTaskflowArchive(
+  repoRoot = resolve(process.cwd(), "../.."),
+): BuiltArchive {
+  if (!cached || repoRoot !== resolve(process.cwd(), "../..")) {
+    const built = buildTaskflowArchive(repoRoot);
+    if (repoRoot === resolve(process.cwd(), "../..")) cached = built;
+    return built;
+  }
   return cached;
 }
 export function taskflowProfile(

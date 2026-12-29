@@ -20,4 +20,10 @@ const items=library()
 <Cards items={items}/>
 <div class="row"><h2>Start with TaskFlow</h2><div style="display:flex;flex-wrap:wrap;gap:1.1rem;align-items:center"><a class="cta" href={base+"/starters/taskflow/demo/"}>Try live demo <Icon name="arrow" size={17}/></a><a class="cta" href={base+"/downloads/taskflow-0.1.0.zip"} download="taskflow-0.1.0.zip">Download ZIP <Icon name="arrow" size={17}/></a><a class="cta" href={base+"/starters/taskflow/"}>View build guide <Icon name="arrow" size={17}/></a></div></div>
 <List items={items.slice(0,5)}/>
+<div class="row"><h2>CLI, stacks &amp; planning tools</h2><a class="cta" href={base+"/cli/"}>Open CLI &amp; stacks <Icon name="arrow" size={17}/></a></div>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+  <a class="tile" href={base+"/cli/"}><span class="glyph devops"><Icon name="devops"/></span><span><strong>CLI &amp; add-ons</strong><small>create-stackatlas, minimal-api &amp; 5 add-ons</small></span><Icon name="arrow" size={17}/></a>
+  <a class="tile" href={base+"/tools/architecture/"}><span class="glyph"><Icon name="layers"/></span><span><strong>Architecture picker</strong><small>Rule-based quiz &amp; downloadable ADR</small></span><Icon name="arrow" size={17}/></a>
+  <a class="tile" href={base+"/tools/launch/"}><span class="glyph database"><Icon name="database"/></span><span><strong>Launch &amp; runbooks</strong><small>Go/hold checklist &amp; incident playbooks</small></span><Icon name="arrow" size={17}/></a>
+</div>
 </div></main></Shell>

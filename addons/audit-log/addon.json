@@ -1,0 +1,22 @@
+{
+  "id": "audit-log",
+  "title": "PostgreSQL audit log",
+  "version": "0.1.0",
+  "category": "database",
+  "status": "experimental",
+  "license": "MIT",
+  "summary": "Append-only audit_logs table migration and parameterized write/query helpers for security-sensitive mutations.",
+  "compatibleStacks": ["taskflow"],
+  "requires": [],
+  "env": [],
+  "files": [
+    "db/migrations/1700000000003_audit_log.sql",
+    "src/addons/audit/index.ts"
+  ],
+  "integrationSteps": [
+    "Confirm the next migration timestamp after your latest file in db/migrations/ and adjust the filename if needed.",
+    "Run npm run db:migrate (TaskFlow) to create audit_logs and grant INSERT/SELECT only (no UPDATE/DELETE) to taskflow_app.",
+    "Call recordAudit(client, { actorId, projectId, action, targetId, meta }) inside the same DB transaction as the mutation."
+  ],
+  "verifyCommand": "npm run db:migrate"
+}

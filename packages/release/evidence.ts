@@ -117,7 +117,7 @@ const inventory = readdirSync(root, { recursive: true, encoding: "utf8" })
   .sort()
   .map((path) => ({ path, sha256: sha(root + path) }));
 const downloads = inventory.filter((i) => i.path.endsWith(".zip"));
-assert.equal(downloads.length, 2);
+assert(downloads.length >= 2, "Expected at least 2 archive downloads");
 writeFileSync(
   output + "/SHA256SUMS",
   inventory.map((f) => f.sha256 + "  " + f.path + "\n").join(""),

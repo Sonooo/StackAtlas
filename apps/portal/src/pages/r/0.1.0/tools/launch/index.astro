@@ -1,0 +1,179 @@
+---
+import Shell from "../../../../../Shell.astro"
+import {base} from "../../../../../library"
+
+const checks = [
+  { group: "Security", id: "sec-secrets", label: "No .env files, tokens or private keys committed to Git or client bundles." },
+  { group: "Security", id: "sec-origin", label: "Production APP_ORIGIN uses HTTPS and auth cookies set HttpOnly, Secure and SameSite." },
+  { group: "Security", id: "sec-rate", label: "Rate limiting and payload size caps are enabled on auth and write routes." },
+  { group: "Database & Recovery", id: "db-role", label: "Runtime DB role cannot run DROP/ALTER DDL; migrations run separately." },
+  { group: "Database & Recovery", id: "db-backup", label: "Automated backups are enabled and a restore into a fresh volume was rehearsed." },
+  { group: "Reliability", id: "ops-health", label: "Liveness and readiness probes verify database schema availability." },
+  { group: "Reliability", id: "ops-rollback", label: "Previous known-good artifact/deployment ID and rollback owner are recorded." },
+  { group: "Observability", id: "obs-logs", label: "Structured logs redact passwords, cookies and tokens and include requestId." },
+  { group: "Observability", id: "obs-alerts", label: "Uptime probes alert after 3 consecutive failures without logging request bodies." },
+];
+
+const runbooks = [
+  {
+    id: "rb-5xx",
+    title: "5xx error spike",
+    steps: [
+      "Check if a deployment just promoted — if so, roll back to the previous known-good deployment first, then investigate.",
+      "Inspect structured logs filtered by level:error and group by requestId / path.",
+      "Verify /api/v1/health/ready returns 200; if 503, jump to Database pool exhaustion.",
+    ],
+    cmd: "curl -i https://YOUR_ORIGIN/api/v1/health/ready\ndocker compose logs --tail=100 api",
+  },
+  {
+    id: "rb-db",
+    title: "Database connection / pool exhaustion",
+    steps: [
+      "Check active vs max connections and long-running or idle-in-transaction queries.",
+      "Verify no route forgets to release pooled clients in finally blocks.",
+      "Terminate runaway queries only after capturing their query text and notifying the incident owner.",
+    ],
+    cmd: "docker compose exec db psql -U postgres -d taskflow -c \"SELECT state, count(*) FROM pg_stat_activity GROUP BY state;\"\ndocker compose exec db psql -U postgres -d taskflow -c \"SHOW max_connections;\"",
+  },
+  {
+    id: "rb-rollback",
+    title: "Bad deploy rollback (portal vs database)",
+    steps: [
+      "Static portal: reassign the previous verified deployment alias on your host immediately (target < 30 min).",
+      "Application image: revert API/web container image only if schema migrations remain backwards compatible.",
+      "Never restore an old DB backup over live writes unless data corruption is confirmed and writes are paused.",
+    ],
+    cmd: "docker compose ps\n# Verify checksum before re-promoting static bundle:\nsha256sum taskflow-0.1.0.zip",
+  },
+  {
+    id: "rb-secret",
+    title: "Leaked secret or API key rotation",
+    steps: [
+      "Revoke and rotate the exposed credential immediately — deleting a Git commit does not erase leaked secrets.",
+      "Update runtime secrets in your host/secret manager and restart dependent services.",
+      "Audit logs and billing dashboards for unauthorized usage during the exposure window.",
+    ],
+    cmd: "git log -S 'EXPOSED_TOKEN_PREFIX' --oneline\n# After rotating, confirm old credential fails and new one succeeds.",
+  },
+];
+---
+<Shell title="Pre-launch checklist & runbooks" active="Overview">
+<style is:inline>
+.ln-panel{border:1px solid var(--line);border-radius:.9rem;padding:1.2rem;background:var(--paper);margin:1.25rem 0}
+.ln-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.75rem}
+.ln-progress{height:10px;border-radius:999px;background:var(--wash);border:1px solid var(--line);overflow:hidden;margin:.5rem 0 1rem}
+.ln-progress > span{display:block;height:100%;background:var(--blue);width:0%;transition:width .2s}
+.ln-list{display:grid;gap:.55rem;list-style:none;margin:0;padding:0}
+.ln-item{display:flex;align-items:flex-start;gap:.65rem;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper)}
+.ln-item input{margin-top:.2rem;width:18px;height:18px;accent-color:var(--blue);flex:none}
+.ln-item label{color:var(--ink);cursor:pointer;line-height:1.45}
+.ln-group{font:650 .74rem/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--blue);display:block;margin-bottom:.15rem}
+.ln-btn{font:600 .88rem/1.2 system-ui,sans-serif;border:1px solid var(--line);border-radius:.55rem;padding:.52rem .9rem;background:var(--paper);color:var(--ink);cursor:pointer;min-height:38px}
+.ln-btn:hover{border-color:var(--blue);background:var(--wash)}
+.ln-rb{border:1px solid var(--line);border-radius:.75rem;padding:.85rem 1rem;background:var(--paper);margin:.65rem 0}
+.ln-rb summary{cursor:pointer;font-weight:650;color:var(--ink)}
+.ln-rb ol{color:var(--muted);padding-left:1.25rem;display:grid;gap:.3rem;margin:.6rem 0}
+.ln-pre{overflow:auto;background:var(--wash);border:1px solid var(--line);border-radius:.6rem;padding:.75rem;font:500 .82rem/1.45 ui-monospace,monospace;color:var(--ink);margin:.5rem 0 0}
+.callout a{text-decoration:underline}
+</style>
+<main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / Launch &amp; runbooks</div>
+<h1>Pre-launch checklist &amp; incident runbooks</h1>
+<p class="lead">Track go/hold readiness in your browser (saved locally in localStorage) and keep copyable recovery procedures handy when something breaks in production.</p>
+
+<section class="ln-panel" aria-labelledby="checklist-heading">
+  <div class="ln-bar">
+    <div>
+      <h2 id="checklist-heading" style="font-size:1.3rem">Go / Hold checklist</h2>
+      <p id="ln-summary" style="margin:.25rem 0 0" role="status" aria-live="polite">0 of {checks.length} checked · Status: HOLD</p>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button type="button" class="ln-btn" id="ln-export">Export report (.json)</button>
+      <button type="button" class="ln-btn" id="ln-reset">Reset</button>
+    </div>
+  </div>
+  <div class="ln-progress" aria-hidden="true"><span id="ln-fill"></span></div>
+  <ul class="ln-list">
+    {checks.map((c) => (
+      <li class="ln-item">
+        <input type="checkbox" id={c.id} data-check={c.id} data-group={c.group} data-label={c.label}/>
+        <label for={c.id}><span class="ln-group">{c.group}</span>{c.label}</label>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<section class="ln-panel" aria-labelledby="runbooks-heading">
+  <h2 id="runbooks-heading" style="font-size:1.3rem;margin-bottom:.65rem">Incident response runbooks</h2>
+  {runbooks.map((rb, i) => (
+    <details class="ln-rb" open={i === 0}>
+      <summary>{rb.title}</summary>
+      <ol>{rb.steps.map((s) => <li>{s}</li>)}</ol>
+      <pre class="ln-pre" tabindex="0">{rb.cmd}</pre>
+    </details>
+  ))}
+</section>
+
+<aside class="callout">Need to decide on your architecture first? Open the <a href={base + "/tools/architecture/"}>Architecture Decision Picker</a> or browse <a href={base + "/cli/"}>CLI, stacks &amp; add-ons</a>.</aside>
+</main>
+
+<script is:inline>
+(() => {
+  const KEY = "stackatlas-launch-checklist-v1";
+  const boxes = [...document.querySelectorAll("input[data-check]")];
+  const summary = document.getElementById("ln-summary");
+  const fill = document.getElementById("ln-fill");
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+      for (const box of boxes) box.checked = Boolean(saved[box.dataset.check]);
+    } catch {}
+  }
+  function save() {
+    const state = {};
+    for (const box of boxes) state[box.dataset.check] = box.checked;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    update();
+  }
+  function update() {
+    const done = boxes.filter((b) => b.checked).length;
+    const total = boxes.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    fill.style.width = pct + "%";
+    summary.textContent = `${done} of ${total} checked (${pct}%) · Status: ${done === total ? "READY FOR REVIEW" : "HOLD"}`;
+  }
+
+  for (const box of boxes) box.addEventListener("change", save);
+  document.getElementById("ln-reset").addEventListener("click", () => {
+    for (const box of boxes) box.checked = false;
+    try { localStorage.removeItem(KEY); } catch {}
+    update();
+  });
+  document.getElementById("ln-export").addEventListener("click", () => {
+    const report = {
+      generatedAt: new Date().toISOString(),
+      status: boxes.every((b) => b.checked) ? "READY_FOR_REVIEW" : "HOLD",
+      items: boxes.map((b) => ({
+        id: b.dataset.check,
+        group: b.dataset.group,
+        label: b.dataset.label,
+        checked: b.checked,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "stackatlas-launch-report.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  load();
+  update();
+})();
+</script>
+</Shell>
