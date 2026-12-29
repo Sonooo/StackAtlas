@@ -33,6 +33,7 @@ jobs:
           ACTUAL="$(node -p "require('./packages/cli/package.json').version")"
           test "$EXPECTED" = "$ACTUAL" || { echo "Tag $EXPECTED != package version $ACTUAL"; exit 1; }
       - run: npm ci
+      - run: npm --prefix starters/taskflow ci
       - run: npm run validate
       - run: npm run build:cli
       - run: npm test
