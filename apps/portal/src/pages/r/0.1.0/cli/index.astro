@@ -31,16 +31,20 @@ const registryHref = base + "/downloads/registry.json"
 <p class="lead">Scaffold verified boilerplates, install add-on modules, check project drift and read tailored enhancement guides from one command — without AI or an account.</p>
 
 <aside class="callout">
-  <strong>Experimental v0.1.0 package.</strong> <code>create-stackatlas</code> lives in <code>packages/cli/</code> in the repository and consumes the static <a href={registryHref}>registry.json</a> manifest. Until published to the npm registry, run it from the repo via <code>node packages/cli/dist/cli.js</code> after <code>npm run build</code>.
+  <strong>Live on npm (v0.1.0, experimental).</strong> Install nothing upfront — run <code>npx create-stackatlas</code> directly from anywhere. Published at <a href="https://www.npmjs.com/package/create-stackatlas">npmjs.com/package/create-stackatlas</a>, reading the static <a href={registryHref}>registry.json</a> manifest (zero AI, zero runtime dependencies).
 </aside>
 
 <section style="margin:1.5rem 0">
   <h2>Quick commands</h2>
-  <pre class="cli-pre" tabindex="0" aria-label="CLI commands"># Interactive picker (when published to npm)
+  <pre class="cli-pre" tabindex="0" aria-label="CLI commands"># Interactive picker
 npx create-stackatlas
+
+# Or via npm create
+npm create stackatlas@latest my-app
 
 # Scaffold directly
 npx create-stackatlas my-api --stack minimal-api
+npx create-stackatlas my-py-api --stack python-api
 npx create-stackatlas my-app --stack taskflow
 
 # Browse stacks and add-ons
