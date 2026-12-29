@@ -1,0 +1,81 @@
+---
+import Shell from "../../../../../Shell.astro"
+import {base} from "../../../../../library"
+
+const labs = [
+  {
+    title: "N+1 SQL queries under list views",
+    symptom: "Dashboard or list endpoint looks fast with 3 seed rows, then stalls at 500+ rows.",
+    repro: "Seed 200 projects, log query count per GET /api/v1/dashboard request, and measure latency.",
+    fix: "Aggregate counts in one scoped query (like TaskFlow's CROSS JOIN LATERAL summary) instead of querying per row in a loop.",
+    verify: "Assert query count stays constant (1–2 queries) regardless of row count.",
+  },
+  {
+    title: "Missing composite index causing sequential scans",
+    symptom: "Filtered task lists degrade linearly as table size grows and CPU spikes.",
+    repro: "Run EXPLAIN (ANALYZE, BUFFERS) on your filtered SELECT with status, priority and ORDER BY created_at DESC.",
+    fix: "Add a composite index matching the equality predicates and sort order (e.g., (project_id, status, priority, due_date)).",
+    verify: "Confirm the plan switches from Seq Scan to Index Scan / Bitmap Index Scan.",
+  },
+  {
+    title: "Timezone off-by-one overdue dates",
+    symptom: "Tasks due 'today' appear overdue for users west or east of UTC.",
+    repro: "Set TZ=Pacific/Kiritimati or TZ=America/Los_Angeles and compare due_date against local Date().",
+    fix: "Store calendar dates as SQL DATE (YYYY-MM-DD) and compare explicitly against UTC date strings without converting through local timestamps.",
+    verify: "Add unit tests running across boundary instants (23:59Z and 00:01Z).",
+  },
+  {
+    title: "Duplicate webhook or retry delivery",
+    symptom: "A payment, email or task mutation executes twice after a network timeout.",
+    repro: "Replay the exact same POST request twice concurrently while simulating a slow downstream response.",
+    fix: "Persist an idempotency key with a UNIQUE constraint inside the same DB transaction so replays return the original outcome safely.",
+    verify: "Send 5 concurrent identical requests and assert only 1 side-effect row exists.",
+  },
+  {
+    title: "Expired session race & stale UI state",
+    symptom: "After idle expiry or membership revocation, the client briefly renders stale private data.",
+    repro: "Open two tabs, log out or remove membership in tab A, then submit an edit in tab B.",
+    fix: "Re-check authorization on every server request inside the scoped transaction; on 401 clear in-memory private state and redirect to sign-in.",
+    verify: "Automate two-session revocation in Playwright (see TaskFlow's collaboration.spec.ts).",
+  },
+  {
+    title: "CSRF / Origin header mismatch behind reverse proxies",
+    symptom: "Valid form writes return 403 Untrusted request in staging or production.",
+    repro: "Send a POST through Nginx/Vercel without matching APP_ORIGIN scheme, host and port.",
+    fix: "Pin APP_ORIGIN to the exact public https:// origin, preserve Host headers in the proxy and enforce SameSite=Lax + custom header checks.",
+    verify: "Test both matching (200/201) and mismatched (403) Origin headers in integration tests.",
+  },
+];
+---
+<Shell title="Failure-mode lab guides" active="Overview">
+<style is:inline>
+.fm-card{border:1px solid var(--line);border-radius:.85rem;padding:1rem 1.15rem;background:var(--paper);margin:.8rem 0}
+.fm-card summary{cursor:pointer;font-weight:650;font-size:1.05rem;color:var(--ink)}
+.fm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:.85rem}
+.fm-box{border:1px solid var(--line);border-radius:.65rem;padding:.75rem .85rem;background:var(--wash)}
+.fm-box strong{display:block;font:650 .76rem/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--blue);margin-bottom:.3rem}
+.fm-box p{margin:0;color:var(--ink);font-size:.92rem}
+.callout a{text-decoration:underline}
+</style>
+<main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / Failure-mode labs</div>
+<h1>Failure-mode lab guides</h1>
+<p class="lead">Practice reproducing the six bugs that most often hurt real web apps — before they happen in production. Zero AI or external chaos services required.</p>
+
+<section aria-label="Failure scenarios">
+  {labs.map((lab, i) => (
+    <details class="fm-card" open={i < 2}>
+      <summary>{i + 1}. {lab.title}</summary>
+      <div class="fm-grid">
+        <div class="fm-box"><strong>Symptom</strong><p>{lab.symptom}</p></div>
+        <div class="fm-box"><strong>Reproduce locally</strong><p>{lab.repro}</p></div>
+        <div class="fm-box"><strong>Fix pattern</strong><p>{lab.fix}</p></div>
+        <div class="fm-box"><strong>Regression test</strong><p>{lab.verify}</p></div>
+      </div>
+    </details>
+  ))}
+</section>
+
+<aside class="callout" style="margin-top:1.5rem">Pair these labs with the <a href={base + "/tools/capacity/"}>Capacity Calculator</a> and the <a href={base + "/tools/launch/"}>Pre-Launch Checklist &amp; Incident Runbooks</a>.</aside>
+</main>
+</Shell>

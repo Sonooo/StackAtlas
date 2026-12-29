@@ -15,6 +15,24 @@
     "dist",
     "README.md"
   ],
+  "keywords": [
+    "stackatlas",
+    "scaffolding",
+    "boilerplate",
+    "starter",
+    "cli",
+    "templates",
+    "no-ai"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sonooo/StackAtlas.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://stackatlas-sepia.vercel.app/r/0.1.0/cli/",
+  "bugs": {
+    "url": "https://github.com/Sonooo/StackAtlas/issues"
+  },
   "scripts": {
     "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/cli.js --banner:js=\"#!/usr/bin/env node\""
   }

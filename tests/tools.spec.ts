@@ -96,3 +96,35 @@ test("launch checklist persists in localStorage and passes accessibility", async
   expect(external).toEqual([]);
   await context.close();
 });
+
+test("capacity calculator computes sizing and passes accessibility", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: true });
+  const page = await context.newPage();
+  const external = await serve(page);
+  await page.goto("http://atlas.test/r/0.1.0/tools/capacity/");
+  await page.getByLabel(/Average requests per second/).fill("200");
+  await page.getByLabel(/Avg DB query time/).fill("50");
+  await expect(page.locator("#cap-out-pool")).toHaveText("80");
+  await expect(page.locator("#cap-notes")).toContainText("PgBouncer");
+  await checkA11yAndReflow(page);
+  expect(external).toEqual([]);
+  await context.close();
+});
+
+test("failure-mode lab guides render and pass accessibility", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: true });
+  const page = await context.newPage();
+  const external = await serve(page);
+  await page.goto("http://atlas.test/r/0.1.0/tools/failures/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Failure-mode lab guides" }),
+  ).toBeVisible();
+  await expect(page.getByText(/N\+1 SQL queries/)).toBeVisible();
+  await checkA11yAndReflow(page);
+  expect(external).toEqual([]);
+  await context.close();
+});

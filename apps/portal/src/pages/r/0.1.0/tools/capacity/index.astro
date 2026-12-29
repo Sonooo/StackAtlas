@@ -1,0 +1,99 @@
+---
+import Shell from "../../../../../Shell.astro"
+import {base} from "../../../../../library"
+---
+<Shell title="Capacity & DB pool calculator" active="Overview">
+<style is:inline>
+.cap-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;align-items:start;margin:1.25rem 0}
+.cap-panel{border:1px solid var(--line);border-radius:.9rem;padding:1.2rem;background:var(--paper);display:grid;gap:.85rem}
+.cap-field{display:grid;gap:.3rem}
+.cap-field label{font-weight:600;font-size:.9rem;color:var(--ink)}
+.cap-field input{width:100%;font:inherit;padding:.52rem .7rem;border:1px solid var(--line);border-radius:.55rem;background:var(--paper);color:var(--ink)}
+.cap-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.cap-stat{border:1px solid var(--line);border-radius:.75rem;padding:.85rem;background:var(--wash)}
+.cap-stat span{display:block;font-size:.82rem;color:var(--muted)}
+.cap-stat strong{font-size:1.35rem;color:var(--ink);letter-spacing:-.03em}
+.cap-notes{margin:0;padding-left:1.2rem;color:var(--muted);display:grid;gap:.35rem;font-size:.92rem}
+.callout a{text-decoration:underline}
+@media(max-width:860px){.cap-layout{grid-template-columns:1fr}}
+@media(max-width:480px){.cap-stats{grid-template-columns:1fr}}
+</style>
+<main id="main" class="wrap">
+<div class="crumb"><a href="/">Overview</a> / Capacity calculator</div>
+<h1>Capacity &amp; DB pool calculator</h1>
+<p class="lead">Back-of-the-envelope estimates for egress, PostgreSQL storage and connection pool sizing — completely client-side, with zero AI or vendor lock-in.</p>
+
+<div class="cap-layout">
+  <form class="cap-panel" id="cap-form" aria-label="Workload inputs">
+    <h2 style="font-size:1.2rem">Workload assumptions</h2>
+    <div class="cap-field"><label for="cap-rps">Average requests per second (RPS)</label><input id="cap-rps" type="number" min="1" max="100000" value="15"/></div>
+    <div class="cap-field"><label for="cap-peak">Peak traffic multiplier</label><input id="cap-peak" type="number" min="1" max="50" step="0.5" value="4"/></div>
+    <div class="cap-field"><label for="cap-kb">Average response payload (KB)</label><input id="cap-kb" type="number" min="0.5" max="10000" step="0.5" value="8"/></div>
+    <div class="cap-field"><label for="cap-writes">Write requests per day</label><input id="cap-writes" type="number" min="0" max="100000000" value="25000"/></div>
+    <div class="cap-field"><label for="cap-row">Average row size (bytes, incl. indexes ~1.6×)</label><input id="cap-row" type="number" min="64" max="100000" value="512"/></div>
+    <div class="cap-field"><label for="cap-days">Data retention (days)</label><input id="cap-days" type="number" min="7" max="3650" value="365"/></div>
+    <div class="cap-field"><label for="cap-lat">Avg DB query time per request (ms)</label><input id="cap-lat" type="number" min="1" max="5000" value="15"/></div>
+  </form>
+
+  <section class="cap-panel" aria-live="polite" aria-label="Estimated sizing">
+    <h2 style="font-size:1.2rem">Planning estimates</h2>
+    <div class="cap-stats">
+      <div class="cap-stat"><span>Peak RPS</span><strong id="cap-out-peak">60</strong></div>
+      <div class="cap-stat"><span>Monthly egress (GB)</span><strong id="cap-out-egress">311.0</strong></div>
+      <div class="cap-stat"><span>DB + index storage (GB)</span><strong id="cap-out-storage">7.5</strong></div>
+      <div class="cap-stat"><span>Suggested pool size</span><strong id="cap-out-pool">4</strong></div>
+    </div>
+    <p style="margin:0;font-size:.86rem">Estimates assume 30-day months, decimal GB (1,000 MB), 1.6× index/bloat overhead, and Little's Law (`peakRPS × queryTimeSeconds`) with 2× headroom rounded up (min 4).</p>
+    <ul class="cap-notes" id="cap-notes"></ul>
+  </section>
+</div>
+
+<aside class="callout">Treat these figures as rough planning ranges, not cloud quotes. Measure real queries with <code>npm run test:load</code> and <code>EXPLAIN ANALYZE</code>. Pair with the <a href={base + "/tools/architecture/"}>Architecture Decision Picker</a> and <a href={base + "/tools/failures/"}>Failure-Mode Lab Guides</a>.</aside>
+</main>
+
+<script is:inline>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ids = ["cap-rps", "cap-peak", "cap-kb", "cap-writes", "cap-row", "cap-days", "cap-lat"];
+  const num = (id, fallback) => {
+    const v = Number($(id).value);
+    return Number.isFinite(v) && v >= 0 ? v : fallback;
+  };
+  function calc() {
+    const rps = num("cap-rps", 15);
+    const peakMult = Math.max(1, num("cap-peak", 4));
+    const kb = num("cap-kb", 8);
+    const writes = num("cap-writes", 25000);
+    const rowBytes = num("cap-row", 512);
+    const days = Math.max(1, num("cap-days", 365));
+    const queryMs = Math.max(1, num("cap-lat", 15));
+
+    const peakRps = rps * peakMult;
+    const reqPerMonth = rps * 86400 * 30;
+    const egressGb = (reqPerMonth * kb * 1024) / 1e9;
+    const storageGb = (writes * days * rowBytes * 1.6) / 1e9;
+    const concurrency = peakRps * (queryMs / 1000);
+    const pool = Math.max(4, Math.ceil(concurrency * 2));
+
+    $("cap-out-peak").textContent = String(Math.round(peakRps));
+    $("cap-out-egress").textContent = egressGb.toFixed(1);
+    $("cap-out-storage").textContent = storageGb.toFixed(2);
+    $("cap-out-pool").textContent = String(pool);
+
+    const notes = [];
+    if (pool > 20) notes.push("Pool size > 20: put PgBouncer or a managed pooled URL in front of PostgreSQL before scaling instances.");
+    if (egressGb > 100) notes.push("Monthly egress > 100 GB: add HTTP compression, CDN caching for public GETs and pagination caps.");
+    if (storageGb > 20) notes.push("Storage > 20 GB: plan backup duration, retention pruning and expand-and-contract migrations.");
+    if (writes > 500000) notes.push("High daily write volume: avoid SQLite for multi-writer production; prefer PostgreSQL.");
+    if (!notes.length) notes.push("Fits comfortably on a single modest VM + PostgreSQL instance or managed starter tier.");
+    $("cap-notes").replaceChildren(...notes.map((text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      return li;
+    }));
+  }
+  for (const id of ids) $(id).addEventListener("input", calc);
+  calc();
+})();
+</script>
+</Shell>

@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
+import { buildSync } from "esbuild";
 import {
   cpSync,
   existsSync,
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   buildMinimalApiArchive,
+  buildPythonApiArchive,
   buildRegistry,
   loadAddons,
 } from "../apps/portal/src/extensions.ts";
@@ -44,6 +46,21 @@ test("minimal-api archive is deterministic and its integration tests pass", () =
   });
 });
 
+test("python-api archive is deterministic and its integration tests pass", () => {
+  const a = buildPythonApiArchive(process.cwd());
+  const b = buildPythonApiArchive(process.cwd());
+  expect(a.sha256).toBe(b.sha256);
+  expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+
+  const dir = mkTemp("atlas-py-api-");
+  cpSync("templates/python-api", dir, { recursive: true });
+  const py = process.platform === "win32" ? "python" : "python3";
+  execFileSync(py, ["-m", "unittest", "discover", "-s", "tests"], {
+    cwd: dir,
+    stdio: "pipe",
+  });
+});
+
 test("all five add-ons load cleanly and their standalone tests pass", () => {
   const addons = loadAddons(process.cwd());
   expect(addons.map((a) => a.id)).toEqual([
@@ -67,29 +84,31 @@ test("create-stackatlas CLI scaffolds, validates, adds add-ons and prints tailor
   const regDir = mkTemp("atlas-reg-");
   const tf = buildTaskflowArchive(process.cwd());
   const min = buildMinimalApiArchive(process.cwd());
+  const pyApi = buildPythonApiArchive(process.cwd());
   const reg = buildRegistry(process.cwd());
   writeFileSync(join(regDir, "registry.json"), JSON.stringify(reg, null, 2));
   writeFileSync(join(regDir, "taskflow-0.1.0.zip"), tf.bytes);
   writeFileSync(join(regDir, "minimal-api-0.1.0.zip"), min.bytes);
+  writeFileSync(join(regDir, "python-api-0.1.0.zip"), pyApi.bytes);
 
   const cli = resolve("packages/cli/dist/cli.js");
   if (!existsSync(cli)) {
-    execFileSync(process.execPath, [
-      "node_modules/esbuild/bin/esbuild",
-      "packages/cli/src/cli.ts",
-      "--bundle",
-      "--platform=node",
-      "--format=esm",
-      "--target=node22",
-      "--outfile=" + cli,
-      "--banner:js=#!/usr/bin/env node",
-    ]);
+    buildSync({
+      entryPoints: ["packages/cli/src/cli.ts"],
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      target: "node22",
+      outfile: cli,
+      banner: { js: "#!/usr/bin/env node" },
+    });
   }
   const runCli = (...args: string[]) =>
     execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 
   const listed = runCli("list", "--registry", regDir);
   expect(listed).toContain("minimal-api");
+  expect(listed).toContain("python-api");
   expect(listed).toContain("taskflow");
   expect(listed).toContain("structured-logging");
 

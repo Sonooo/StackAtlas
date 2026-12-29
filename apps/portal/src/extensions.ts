@@ -75,12 +75,14 @@ let cachedMinimal: {
   files: { path: string; bytes: number; sha256: string }[];
 } | null = null;
 
-export function buildMinimalApiArchive(
+function buildTemplateArchive(
+  stackId: string,
+  versions: Record<string, string>,
   repoRoot = resolve(process.cwd(), "../.."),
 ) {
-  const dir = join(repoRoot, "templates/minimal-api");
-  const paths = walkFiles(dir);
-  const prefix = "minimal-api-0.1.0/";
+  const dir = join(repoRoot, "templates", stackId);
+  const paths = walkFiles(dir).filter((p) => !p.includes("__pycache__"));
+  const prefix = `${stackId}-0.1.0/`;
   const entries: Record<string, Uint8Array> = {};
   const files: { path: string; bytes: number; sha256: string }[] = [];
   for (const rel of paths) {
@@ -91,13 +93,13 @@ export function buildMinimalApiArchive(
     files.push({ path: rel, bytes: data.byteLength, sha256: hash });
   }
   const provenance = {
-    projectName: "minimal-api",
-    stack: "minimal-api",
+    projectName: stackId,
+    stack: stackId,
     version: "0.1.0",
     generator: 1,
     channel: "candidate",
-    versions: { node: "24.12.0" },
-    components: [{ id: "minimal-api", version: "0.1.0", license: "MIT" }],
+    versions,
+    components: [{ id: stackId, version: "0.1.0", license: "MIT" }],
     files,
   };
   const manifestBytes = strToU8(JSON.stringify(provenance, null, 2) + "\n");
@@ -118,14 +120,34 @@ export function buildMinimalApiArchive(
   };
 }
 
+export function buildMinimalApiArchive(
+  repoRoot = resolve(process.cwd(), "../.."),
+) {
+  return buildTemplateArchive("minimal-api", { node: "24.12.0" }, repoRoot);
+}
+
 export function getMinimalApiArchive() {
   if (!cachedMinimal) cachedMinimal = buildMinimalApiArchive();
   return cachedMinimal;
 }
 
+let cachedPython: ReturnType<typeof buildTemplateArchive> | null = null;
+
+export function buildPythonApiArchive(
+  repoRoot = resolve(process.cwd(), "../.."),
+) {
+  return buildTemplateArchive("python-api", { python: "3.12+" }, repoRoot);
+}
+
+export function getPythonApiArchive() {
+  if (!cachedPython) cachedPython = buildPythonApiArchive();
+  return cachedPython;
+}
+
 export function buildRegistry(repoRoot = resolve(process.cwd(), "../..")) {
   const taskflow = getTaskflowArchive(repoRoot);
   const minimal = buildMinimalApiArchive(repoRoot);
+  const pythonApi = buildPythonApiArchive(repoRoot);
   const addons = loadAddons(repoRoot);
   return {
     schemaVersion: 1,
@@ -181,6 +203,26 @@ export function buildRegistry(repoRoot = resolve(process.cwd(), "../..")) {
         testCommand: "npm test",
         guidePath: "/r/0.1.0/cli/",
       },
+      {
+        id: "python-api",
+        title: "Python API (Zero-Dependency Stdlib Service)",
+        architecture: "minimal-service",
+        technologies: ["python", "sqlite"],
+        summary:
+          "Zero-pip-install REST API using Python 3 stdlib (http.server, sqlite3, unittest) matching the minimal-api contract with JSON logging.",
+        requiresDocker: false,
+        requiresDatabase: false,
+        file: "python-api-0.1.0.zip",
+        bytes: pythonApi.bytes.byteLength,
+        sha256: pythonApi.sha256,
+        fileCount: pythonApi.fileCount,
+        setupCommands: [
+          "python3 -m unittest discover -s tests",
+          "python3 app.py",
+        ],
+        testCommand: "python3 -m unittest discover -s tests",
+        guidePath: "/r/0.1.0/cli/",
+      },
     ],
     addons,
     tools: [
@@ -193,6 +235,16 @@ export function buildRegistry(repoRoot = resolve(process.cwd(), "../..")) {
         id: "launch-runbooks",
         title: "Pre-Launch Checklist & Incident Runbooks",
         path: "/r/0.1.0/tools/launch/",
+      },
+      {
+        id: "capacity-calculator",
+        title: "Capacity & DB Pool Calculator",
+        path: "/r/0.1.0/tools/capacity/",
+      },
+      {
+        id: "failure-lab",
+        title: "Failure-Mode Lab Guides",
+        path: "/r/0.1.0/tools/failures/",
       },
       {
         id: "taskflow-demo",
