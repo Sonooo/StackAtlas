@@ -21,10 +21,10 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), "atlas-contract-"));
   dirs.push(root);
   for (const p of [
-    "catalog/taskflow-m1.json",
+    "catalog/taskflow-m2.json",
     "content/components",
     ...Object.keys(
-      JSON.parse(readFileSync("catalog/taskflow-m1.json", "utf8")).owners,
+      JSON.parse(readFileSync("catalog/taskflow-m2.json", "utf8")).owners,
     ).map((f) => "starters/taskflow/" + f),
   ])
     cpSync(p, join(root, p), { recursive: true });
@@ -71,7 +71,7 @@ test.each([
 });
 test("rejects conflicting owners", () => {
   const root = fixture();
-  const path = join(root, "catalog/taskflow-m1.json");
+  const path = join(root, "catalog/taskflow-m2.json");
   writeFileSync(
     path,
     readFileSync(path, "utf8").replace(

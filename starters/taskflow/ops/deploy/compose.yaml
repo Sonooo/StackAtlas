@@ -1,0 +1,19 @@
+services:
+  api:
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      APP_ORIGIN: ${APP_ORIGIN:?Set HTTPS origin}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:?Choose registration policy}
+  seed:
+    environment:
+      NODE_ENV: production
+  db:
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
+    ports:
+      - "${TLS_BIND:-443}:8443"
+    volumes:
+      - ./ops/deploy/tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_DIR:?Set certificate directory}:/etc/taskflow:ro

@@ -5,6 +5,8 @@ import { purge } from "./sessions/index.ts";
 export function serve(port: number) {
   const pool = database();
   const app = createApp(pool, domain);
+  // The private API has one ingress. Nginx replaces forwarded client addresses.
+  if (process.env.DB_HOST === "db") app.set("trust proxy", 1);
   const timer = setInterval(() => {
     purge(pool).catch(() => console.error("Session cleanup failed"));
   }, 3600000);

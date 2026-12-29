@@ -12,7 +12,7 @@ useCases: ["Create a project and add an existing user by their exact email."]
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"express":"5.3.0","postgresql":"17.12"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"project-roles","range":"0.1.0"},{"id":"task-query","range":"0.1.0"}]
 optional: []
 conflicts: []

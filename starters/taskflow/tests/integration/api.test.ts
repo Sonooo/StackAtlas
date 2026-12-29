@@ -98,6 +98,22 @@ test("owner and member CRUD, scoped filtering, immediate revocation and cascades
         .query({ q: "%", status: "todo", priority: "high", bucket: "overdue" })
     ).body.data.map((x: { id: string }) => x.id),
   ).toEqual([t.id]);
+  // The ordered page and count must see the same snapshot, even for tied timestamps.
+  await db.query("UPDATE tasks SET created_at='2026-01-01T00:00:00Z'");
+  const ordered = (await db.query("SELECT id FROM tasks ORDER BY id")).rows.map(
+    (row) => row.id,
+  );
+  const pages = await Promise.all(
+    [1, 2, 3].map((page) =>
+      b.get(tasks).query({ pageSize: 1, page }).expect(200),
+    ),
+  );
+  expect(pages.map((page) => page.body.data[0].id)).toEqual(ordered);
+  expect(pages.every((page) => page.body.meta.total === 3)).toBe(true);
+  const own = (await a.get(api + "/dashboard").expect(200)).body.data;
+  expect(
+    own.find((row: { name: string }) => row.name === "Different"),
+  ).toMatchObject({ total: 0, open: 0, completed: 0, overdue: 0 });
   const summary = async () =>
     (await b.get(api + "/dashboard").expect(200)).body.data;
   expect(await summary()).toMatchObject([

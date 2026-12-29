@@ -2,7 +2,7 @@ import { inventory } from "./catalog.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { deepStrictEqual } from "node:assert";
-const path = "catalog/taskflow-m1.json";
+const path = "catalog/taskflow-m2.json";
 const lock = JSON.parse(readFileSync(path, "utf8"));
 const base = "starters/taskflow/";
 const paths = inventory(base);

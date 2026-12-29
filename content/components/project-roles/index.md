@@ -12,7 +12,7 @@ useCases: ["Use a member session for a task edit and compare with a project dele
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"express":"5.3.0","postgresql":"17.12"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"sessions","range":"0.1.0"}]
 optional: []
 conflicts: []
@@ -64,6 +64,8 @@ npm run test:auth
 Members may edit tasks. Project deletion requires the owner.
 
 ## Security
+
+List reads hold a shared project lock during authorization. Mutations keep the default exclusive lock. Never opt writes into the read path.
 
 Lock the project and verify membership within the transaction.
 

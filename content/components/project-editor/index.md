@@ -12,7 +12,7 @@ useCases: ["Expand settings on a project you own and add a registered email."]
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"react":"19.3.1"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"dashboard-data","range":"0.1.0"},{"id":"http-client","range":"0.1.0"},{"id":"app-shell","range":"0.1.0"}]
 optional: []
 conflicts: []

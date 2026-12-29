@@ -381,7 +381,7 @@ kbd {
     grid-template-columns: 1fr 1fr;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 950px) {
   .bar {
     gap: 0.45rem;
     height: 68px;

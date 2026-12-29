@@ -9,6 +9,7 @@ import { recipeSchema, sections } from "./schema.ts";
 type Edge = { id: string; range: string };
 type Recipe = {
   id: string;
+  type: string;
   title: string;
   aliases: string[];
   tags: string[];
@@ -138,7 +139,7 @@ export function inventory(root: string, dir = ""): string[] {
       );
       if (entry.isDirectory()) {
         requireThat(
-          /^[a-zA-Z0-9_-]+$/.test(entry.name),
+          path === ".github" || /^[a-zA-Z0-9_-]+$/.test(entry.name),
           "invalid directory " + path,
         );
         return inventory(root, path + "/");
@@ -158,7 +159,7 @@ export function inventory(root: string, dir = ""): string[] {
 export function loadCatalog(root: string) {
   const base = join(root, "starters/taskflow");
   const content = join(root, "content/components");
-  const lock: Lock = JSON.parse(read(join(root, "catalog/taskflow-m1.json")));
+  const lock: Lock = JSON.parse(read(join(root, "catalog/taskflow-m2.json")));
   const actual = inventory(base);
   const pending = new Set(actual);
   requireThat(

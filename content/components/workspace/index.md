@@ -15,7 +15,7 @@ supports:
   node: 24.12.0
   npm: 11.6.2
   typescript: 5.9.3
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: []
 optional: []
 conflicts: []

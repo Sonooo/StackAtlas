@@ -1,0 +1,21 @@
+---
+import Shell from "../../../../Shell.astro"
+import {base,library} from "../../../../library"
+import List from "../../../../List.astro"
+const items=library()
+---
+<Shell title="Offline manual" active="Offline">
+<main class="wrap" id="main">
+<div class="crumb"><a href="/">Overview</a> / Offline manual</div>
+<h1>Take the manual offline</h1>
+<p>StackAtlas 0.1.0 · Experimental snapshot · <time datetime="2026-12-29">29 December 2026</time> <span id="age"></span></p>
+<p>Includes {items.length} recipes, source files, the TaskFlow archive, the feature map and deployment recovery. No server is needed to read the manual. Installing packages and pulling images require a connection.</p>
+<div id="bundle">
+{import.meta.env.PROD?<p><a href={base+"/downloads/stackatlas-0.1.0.zip"} download>Download documentation ZIP</a> · <span>DOCS_BYTES</span> bytes · SHA-256 <code>DOCS_SHA</code></p>:<p>Run npm run build from the repository root for the downloadable bundle.</p>}
+</div>
+<h2>Verify and open</h2>
+<p>Compare <code>sha256sum stackatlas-0.1.0.zip</code> or <code>Get-FileHash stackatlas-0.1.0.zip</code> against the published digest. Extract only on a match. Open index.html. Use <code>sha256sum -c SHA256SUMS</code> in the extracted folder to check its contents.</p>
+<p>Replace the snapshot after security advisories or a new release. Keep your work outside the manual. Updates, GitHub and wizard generation require a connection.</p>
+<p><a href={base+"/starters/taskflow/#manual"}>Manual assembly</a> · <a href={base+"/components/production-proxy/"}>Deployment</a></p>
+<h2>All recipes</h2><List items={items}/>
+</main><script is:inline>document.querySelector("#age").textContent=" · "+Math.max(0,Math.floor((Date.now()-Date.parse("2026-12-29"))/86400000))+" days old"</script></Shell>

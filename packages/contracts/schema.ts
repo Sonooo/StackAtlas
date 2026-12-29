@@ -1,4 +1,4 @@
-// CG01 v1. Keep the M1 catalog experimental pending independent review.
+// CG01 v1. Keep the M2 catalog experimental pending independent review.
 const text = { type: "string", pattern: "\\S" };
 const slug = { type: "string", pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" };
 const list = (items: object, minItems = 0) => ({
@@ -58,7 +58,7 @@ export const recipeSchema = {
       propertyNames: slug,
       additionalProperties: text,
     },
-    testedProfile: { const: "taskflow-m1" },
+    testedProfile: { const: "taskflow-m2" },
     requires: edges,
     optional: edges,
     conflicts: edges,
@@ -71,7 +71,15 @@ export const recipeSchema = {
     steps: { const: sections },
     tests: list(
       {
-        enum: ["strict-build", "stack-smoke", "database", "auth", "api", "web"],
+        enum: [
+          "strict-build",
+          "stack-smoke",
+          "database",
+          "auth",
+          "api",
+          "web",
+          "delivery",
+        ],
       },
       1,
     ),

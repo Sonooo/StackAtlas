@@ -26,8 +26,10 @@ export function tasks(api: Router, pool: Pool) {
             '"createdAt" DESC,id',
             values,
             params,
+            "indexed",
           );
         },
+        "read",
       ),
     );
   });

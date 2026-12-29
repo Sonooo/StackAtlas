@@ -12,7 +12,7 @@ useCases: ["Submit an email, display name and password to POST /api/v1/auth/regi
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"node":"24.12.0","express":"5.3.0"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"migrations","range":"0.1.0"},{"id":"api-core","range":"0.1.0"}]
 optional: []
 conflicts: []

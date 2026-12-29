@@ -11,7 +11,9 @@ COPY . .
 FROM dependencies AS client
 RUN npm run build:web
 
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS web
+FROM nginxinc/nginx-unprivileged:mainline-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS web
+USER root
+RUN apk add --no-cache busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0
 COPY --from=client /app/web/dist /usr/share/nginx/html
 COPY ops/images/web.conf /etc/nginx/conf.d/default.conf
 USER 101
@@ -20,12 +22,18 @@ EXPOSE 8080
 FROM runtime AS server-deps
 RUN npm ci --omit=dev --workspace api --no-audit --no-fund
 
-FROM runtime AS api
+FROM node:24.12.0-alpine@sha256:c921b97d4b74f51744057454b306b418cf693865e73b8100559189605f6955b8 AS musl-node
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS api
+RUN apk add --no-cache busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libstdc++=15.2.0-r5 libgcc=15.2.0-r5
+WORKDIR /app
+COPY --from=musl-node /usr/local/bin/node /usr/local/bin/node
+COPY package.json ./
+COPY api/package.json api/
 COPY --from=server-deps /app/node_modules ./node_modules
 COPY api/src api/src
 COPY shared shared
 COPY db db
-USER node
+USER 65532
 EXPOSE 3080
 CMD ["node", "api/src/server.ts"]
 

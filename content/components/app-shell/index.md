@@ -12,7 +12,7 @@ useCases: ["Change the appearance setting and revisit the dashboard."]
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"react":"19.3.1","tailwind":"4.3.5"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"workspace","range":"0.1.0"},{"id":"http-client","range":"0.1.0"}]
 optional: []
 conflicts: []

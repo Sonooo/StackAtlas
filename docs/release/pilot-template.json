@@ -1,0 +1,112 @@
+{
+  "candidate": "pending",
+  "discovery": [
+    {
+      "id": "p001",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p002",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p003",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p004",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p005",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p006",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p007",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p008",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p009",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    },
+    {
+      "id": "p010",
+      "level": "pending",
+      "search": "pending",
+      "navigation": "pending",
+      "seconds": "pending"
+    }
+  ],
+  "manual": [
+    {
+      "id": "p011",
+      "seconds": "pending",
+      "parity": "pending",
+      "suite": "pending",
+      "gaps": "pending"
+    },
+    {
+      "id": "p012",
+      "seconds": "pending",
+      "parity": "pending",
+      "suite": "pending",
+      "gaps": "pending"
+    },
+    {
+      "id": "p013",
+      "seconds": "pending",
+      "parity": "pending",
+      "suite": "pending",
+      "gaps": "pending"
+    },
+    {
+      "id": "p014",
+      "seconds": "pending",
+      "parity": "pending",
+      "suite": "pending",
+      "gaps": "pending"
+    },
+    {
+      "id": "p015",
+      "seconds": "pending",
+      "parity": "pending",
+      "suite": "pending",
+      "gaps": "pending"
+    }
+  ]
+}

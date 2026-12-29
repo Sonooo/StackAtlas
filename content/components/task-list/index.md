@@ -12,14 +12,14 @@ useCases: ["After migrations run npm run dev and open http://localhost:8080. Set
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"react":"19.3.1","vite":"8.4.6"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"auth-forms","range":"0.1.0"},{"id":"dashboard","range":"0.1.0"},{"id":"project-editor","range":"0.1.0"},{"id":"task-editor","range":"0.1.0"}]
 optional: []
 conflicts: []
 related: []
 alternatives: []
 usedBy: [taskflow]
-files: ["web/src/tasks/list/Board.tsx","web/src/main.tsx","web/index.html","web/vite.config.ts","dev.ts","playwright.config.ts","tests/e2e/collaboration.spec.ts"]
+files: ["web/src/tasks/list/Board.tsx","web/src/main.tsx","web/index.html","web/vite.config.ts","dev.ts","playwright.config.ts","tests/e2e/sign-in.spec.ts"]
 excerpts: []
 assets: []
 steps: [Installation, Configuration, Integration, Usage, Verification, Security, Troubleshooting, Compatibility]

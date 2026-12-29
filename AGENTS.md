@@ -4,7 +4,7 @@ StackAtlas helps developers build and ship independently. All core workflows mus
 
 ## Project structure and architecture
 
-M1 implements a static component catalog and the TaskFlow host-development path. The architecture below includes planned modules. Create directories only when they have content. See [milestone evidence](docs/milestones/M1.md).
+M2 adds distribution, offline documentation and Docker delivery to the host development path. Create directories only when they have content. See [milestone evidence](docs/milestones/M2.md).
 
 - `apps/portal/` serves static Astro articles, Pagefind search and focused React islands. Keep the portal independent of the TaskFlow API.
 - `content/` and `catalog/` hold recipes, playbooks, ownership and release locks. Use canonical source regions for examples.
@@ -34,7 +34,7 @@ Use the [skill index](docs/agents/skills.md) to select the smallest relevant set
 
 ## Build, test and development commands
 
-Follow [README.md](README.md) for Node 24.12.0, npm 11.6.2, both independent installs and the Playwright and Docker prerequisites. Rows marked future require later TaskFlow services. Keep these instructions and clean-install evidence current.
+Follow [README.md](README.md) for Node 24.12.0, npm 11.6.2, both independent installs and the Playwright and Docker prerequisites. Keep these instructions and clean-install evidence current.
 
 | Working directory | Commands | Purpose |
 |---|---|---|
@@ -44,7 +44,9 @@ Follow [README.md](README.md) for Node 24.12.0, npm 11.6.2, both independent ins
 | `starters/taskflow/` | `npm ci`, first-time `npm run setup`, `docker compose up -d --wait db`, `npm run db:migrate`, optional `npm run db:seed`, `npm run dev` | Local host development with loopback override |
 | Same starter root | `npm run test:db`, `npm run test:auth`, `npm run test:api`, `npm run test:web` | Check staged manual assembly. Use the harness, never point integration tests at a permanent database. |
 | Same starter root | `npm run openapi`, `npm run test:integration`, `npm run build:web` | Regenerate contracts, check API coverage and build React |
-| Future · same starter root | `docker compose up --build -d --wait`, `docker compose --profile test run --rm tests`, `docker compose down` | Alternative container path with isolated tests. Stop the host dev server first. |
+| Same starter root | `docker compose up --build -d --wait`, `docker compose --profile test run --rm tests`, `docker compose down` | Alternative container path with isolated tests. Stop the host dev server first. |
+
+After a production build run `npm run test:manual` then `npm run test:delivery` at the root. Use the isolated projects and both Playwright engines. Keep the Antigravity demo and download routes stable. Refresh `catalog/taskflow-m2.json` with `node packages/contracts/refresh.ts` only after reviewing changed sources and ownership.
 
 For guidance-only changes verify paths, Markdown, references and skill metadata using the [index checks](docs/agents/skills.md#maintenance). Report unavailable product checks honestly.
 

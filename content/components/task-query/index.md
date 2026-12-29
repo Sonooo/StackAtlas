@@ -12,7 +12,7 @@ useCases: ["Filter a project by overdue tasks and a literal substring."]
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"postgresql":"17.12"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"project-roles","range":"0.1.0"}]
 optional: []
 conflicts: []
@@ -48,6 +48,8 @@ npm ci
 Run npm run setup once in a fresh checkout. Preserve existing .env values. Use the loopback development profile. Automated suites use their own disposable database.
 
 ## Integration
+
+The ordered task page uses the project and date index. Count and page queries share one statement snapshot. Test tied timestamps and out-of-range pages before changing ordering.
 
 Load project-roles first. Keep the directory structure shown under Source files. Complete the api checkpoint in the build guide before running the suite.
 

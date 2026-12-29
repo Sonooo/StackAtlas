@@ -12,7 +12,7 @@ useCases: ["Request GET /api/v1/health/ready on the running host."]
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"node":"24.12.0","express":"5.3.0"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"db-pool","range":"0.1.0"},{"id":"validation","range":"0.1.0"},{"id":"api-errors","range":"0.1.0"},{"id":"request-security","range":"0.1.0"}]
 optional: []
 conflicts: []

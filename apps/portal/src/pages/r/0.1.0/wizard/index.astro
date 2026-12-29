@@ -1,0 +1,81 @@
+---
+import Shell from "../../../../Shell.astro"
+import {base} from "../../../../library"
+import {review,getTaskflowArchive} from "../../../../archive"
+const {profile,plan}=review()
+const {manifest}=getTaskflowArchive()
+const download=base+"/downloads/"
+---
+<Shell title="Starter wizard" active="Wizard">
+<main class="wrap wizard" id="main">
+<div class="crumb"><a href={base+"/starters/taskflow/"}>TaskFlow</a> / Starter wizard</div>
+<h1>Configure your starter</h1>
+<p>TaskFlow 0.1.0 · Experimental candidate. Independent review pending. No verified release is available yet.</p>
+<div class="columns">
+<section><h2>1. Name your project</h2>
+<form id="assemble">
+<label>Project slug <input required name="slug" value="taskflow" minlength="3" maxlength="40" pattern="[a-z][a-z0-9\-]{2,39}" aria-describedby="hint"/></label>
+<p id="hint">Use lowercase letters, digits and hyphens. Start with a letter and end with a letter or digit. Only the folder and manifest name change.</p>
+<h2>2. Review the stack</h2>
+<div class="chips">{Object.entries(profile.versions).map(([tool,v])=><span>{tool} {v}</span>)}</div>
+<p>Requires Docker Compose v2. Code under MIT, documentation under CC BY 4.0. The default archive is {manifest.bytes} bytes.</p>
+<button>Generate ZIP</button> <button type="button" id="cancel" disabled>Cancel</button>
+<p role="status" id="progress">Generation runs in your browser on localhost or HTTPS.</p>
+<a id="save" hidden>Save generated ZIP</a>
+</form>
+<p><a href={download+manifest.file} download>Download the default ZIP directly</a> · <a href={base+"/starters/taskflow/"}>Compatible profile and setup</a></p>
+<p>Default SHA-256 <code>{manifest.sha256}</code></p>
+<p>Follow README.md for .env setup. Run <code>docker compose up --build -d --wait</code> then <code>docker compose --profile test run --rm tests</code>.</p>
+</section>
+<section><h2>{plan.length} components in build order</h2>
+<p>Expand a component to review its files. The generator also writes stackatlas.json.</p>
+{plan.map((c,i)=><details><summary>{i+1}. {c.id} · {c.version} · {c.license}</summary><ul>{c.files.map(p=><li><code>{p}</code></li>)}</ul></details>)}
+</section></div></main>
+<script define:vars={{profile,download,expected:manifest.sha256}}>
+const form=document.querySelector("#assemble"),cancel=form.querySelector("#cancel"),save=form.querySelector("#save"),progress=form.querySelector("#progress"),submit=form.querySelector("button")
+let worker
+function stop(message){
+ worker?.terminate()
+ worker=null
+ cancel.disabled=true
+ submit.disabled=false
+ progress.textContent=message
+}
+function clearSave(){
+ if(!save.hidden)URL.revokeObjectURL(save.href)
+ save.hidden=true
+ save.removeAttribute("href")
+}
+form.oninput=()=>{clearSave();stop("Review your selection before generating.")}
+cancel.onclick=()=>stop("Cancelled. Generate again when ready.")
+form.onsubmit=e=>{
+ e.preventDefault()
+ clearSave()
+ const name=form.elements.slug.value
+ progress.textContent="Checking files and building…"
+ cancel.disabled=false
+ submit.disabled=true
+ try{
+ worker=new Worker(download+"worker.js")
+ worker.onerror=()=>stop("Worker unavailable. Retry or download directly.")
+ worker.onmessage=({data})=>{
+ if(data.error)return stop(data.error+". Retry with Generate ZIP.")
+ save.href=URL.createObjectURL(new Blob([data.bytes],{type:"application/zip"}))
+ save.download=name+"-0.1.0.zip"
+ save.hidden=false
+ stop(data.bytes.length+" bytes · SHA-256 "+data.hash)
+ save.focus()
+ }
+ worker.postMessage({profile,name,expected})
+ }catch{stop("Generation unavailable. Download directly.")}
+}
+</script></Shell>
+<style>
+.wizard{padding-block:2rem;overflow-wrap:anywhere}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:3rem}
+details{border-bottom:1px solid var(--line);padding:.7rem 0}
+summary,button{cursor:pointer}
+input,button,.chips span{font:inherit;padding:.5rem .8rem;border-radius:.45rem;border:1px solid var(--line);background:var(--wash);color:var(--ink);max-width:100%}
+input{display:block;width:100%;margin-top:.5rem}
+button:first-of-type{background:var(--blue);color:var(--paper)}
+</style>

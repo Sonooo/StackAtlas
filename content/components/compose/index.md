@@ -12,14 +12,14 @@ useCases: ["Start with docker compose up -d --wait db. After migrations, restart
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"postgresql":"17.12"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"workspace","range":"0.1.0"}]
 optional: []
 conflicts: []
 related: []
 alternatives: []
 usedBy: [taskflow]
-files: ["compose.yaml","compose.override.yaml","db/bootstrap.sql",".dockerignore","ops/images/Dockerfile","ops/images/web.conf","tests/container.ts"]
+files: ["compose.yaml","compose.override.yaml","db/bootstrap.sql"]
 excerpts: []
 assets: []
 steps: [Installation, Configuration, Integration, Usage, Verification, Security, Troubleshooting, Compatibility]

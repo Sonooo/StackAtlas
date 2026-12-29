@@ -12,7 +12,7 @@ useCases: ["Parse a task with its title and optional due date before saving."]
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"typescript":"5.9.3"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"workspace","range":"0.1.0"}]
 optional: []
 conflicts: []

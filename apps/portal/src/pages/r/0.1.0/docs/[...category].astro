@@ -9,6 +9,12 @@ return [undefined,...Object.keys(groups)].map(category=>({params:{category}}))
 const id=Astro.params.category
 const title=groups[id as keyof typeof groups]??"Components"
 const items=library().filter(r=>!id||r.meta.category===id)
+const index=items.map(({meta:m,body})=>({
+id:m.id,title:m.title.toLowerCase(),aliases:m.aliases.join(" ").toLowerCase(),
+body:[m.summary,...m.tags,...m.files,...m.useCases,...m.technologies,...body.flatMap(s=>[s.title,...s.blocks.map(b=>b.text)])].join(" ").toLowerCase(),
+facets:{category:[m.category],technology:m.technologies,version:Object.values(m.supports).map(v=>v.split(".")[0]),tag:m.tags,type:[m.type],status:[m.status]}
+}))
+const facets=["category","technology","version","tag","type","status"] as const
 ---
 <Shell title={title} active="Components"><main class="wrap" id="main">
 <div class="crumb"><a href="/">Overview</a> / {title}</div>
@@ -19,19 +25,62 @@ const items=library().filter(r=>!id||r.meta.category===id)
 <a href={base+"/docs/"} aria-current={!id?"page":undefined}>All</a>
 {Object.entries(groups).map(([key,name])=><a href={base+"/docs/"+key+"/"} aria-current={key===id?"page":undefined}>{name}</a>)}
 </nav>
+
+<details class="filters" id="facets">
+<summary>Filter components</summary>
+<div>{facets.map(key=><fieldset><legend>{key==="version"?"Major version":key}</legend>
+{[...new Set([...index.flatMap(r=>r.facets[key]),...(key==="status"?["verified"]:[])])].sort().map(value=><label><input type="checkbox" form="search" name={key} value={value}/>{value}</label>)}
+</fieldset>)}</div>
+<button form="search">Apply filters</button>
+</details>
+<p id="constraints"></p>
 <p id="result" role="status">{items.length} components</p><List items={items}/>
 <a id="clear" href={base+"/docs/"} hidden>Clear search and browse all</a>
 </main></Shell>
-<script is:inline>
-const q=new URLSearchParams(location.search).get("q")?.trim().toLowerCase()
-if(q){
-document.querySelector("#find").value=q
-let count=0
-for(const card of document.querySelectorAll("[data-terms]")){
-if(!card.dataset.terms.includes(q))card.style.display="none"
-else count++
+<script define:vars={{index,facets}}>
+const params=new URLSearchParams(location.search)
+const q=(params.get("q")||"").trim().toLowerCase()
+document.querySelector("#find").value=params.get("q")||""
+const filters=facets.map(k=>[k,params.getAll(k)]).filter(([,values])=>values.length)
+if(!params.has("status")&&index.some(r=>r.facets.status.includes("verified")))filters.push(["status",["verified"]])
+for(const input of document.querySelectorAll("#facets input"))input.checked=filters.some(([k,v])=>k===input.name&&v.includes(input.value))
+document.querySelector("#facets").open=filters.length>0
+const list=document.querySelector(".list")
+const cards=new Map(Array.from(list.children,n=>[n.dataset.recipe,n]))
+const terms=q.split(/\s+/).filter(Boolean)
+const matches=index.filter(r=>filters.every(([k,v])=>v.some(value=>r.facets[k].includes(value)))&&terms.every(t=>[r.id,r.title,r.aliases,r.body].some(f=>f.includes(t))))
+function rank(r){
+ if(q===r.id||q===r.title)return 0
+ if(r.aliases.includes(q)||r.title.includes(q))return 1
+ return 2
 }
-document.querySelector("#result").textContent=count?count+" matching components":"No matching components"
-document.querySelector("#clear").hidden=false
+const render=(weights={})=>{
+matches.sort((a,b)=>rank(a)-rank(b)||(weights[b.id]||0)-(weights[a.id]||0)||a.id.localeCompare(b.id,"en"))
+list.replaceChildren(...matches.map(r=>cards.get(r.id)))
+}
+if(q||filters.length){
+ render()
+ document.querySelector("#constraints").textContent=[q,...filters.map(([k,v])=>k+" = "+v.join(" or "))].filter(Boolean).join(" · ")
+ document.querySelector("#result").textContent=matches.length?matches.length+" matching components":"No matching components"
+ document.querySelector("#clear").hidden=false
+ const versions=[...new Set(index.flatMap(r=>r.facets.version))]
+ if(params.getAll("version").some(v=>!versions.includes(v)))document.querySelector("#constraints").textContent+=" · Unsupported version. Choose "+versions.join(", ")
+ if(q&&matches.length>1&&location.protocol!=="file:"){
+  import("/pagefind/pagefind.js").then(async pf=>{
+   const result=await pf.search(terms.join(" "),{filters:Object.fromEntries(filters.map(([k,v])=>[k,{any:v}]))})
+   const weights={}
+   await Promise.all(result.results.map(async hit=>{weights[(await hit.data()).meta.id]=hit.score}))
+   render(weights)
+  }).catch(()=>{/* The classic index remains available in development. */})
+ }
 }
 </script>
+<style>
+.filters{padding:1rem;border:1px solid var(--line);border-radius:.7rem;background:var(--wash)}
+summary,button,label{cursor:pointer}
+.filters div{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin:1rem 0}
+fieldset{border:0;padding:0;min-width:0}
+legend{text-transform:capitalize;font-weight:bold}
+label{display:block;padding:.12rem 0}
+button{font:inherit;border:1px solid var(--blue);border-radius:.45rem;background:var(--paper);color:var(--blue);padding:.5rem .8rem}
+</style>

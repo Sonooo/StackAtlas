@@ -12,15 +12,16 @@ export function domain(api: Router, pool: Pool) {
     const query =
       `SELECT p.id,p.name,p.created_at AS "createdAt",
 CASE WHEN p.owner_id=$1 THEN 'owner' ELSE 'member' END AS role,
-count(t.id)::int AS total,
+counts.*
+FROM projects p CROSS JOIN LATERAL (
+SELECT count(*)::int AS total,
 count(*) FILTER(WHERE status!='done')::int AS open,
 count(*) FILTER(WHERE status='done')::int AS completed,
 count(*) FILTER(WHERE ` +
       overdue +
       `)::int AS overdue
-FROM projects p LEFT JOIN tasks t ON p.id=t.project_id WHERE ` +
-      visible +
-      " GROUP BY p.id";
+FROM tasks t WHERE p.id=t.project_id) counts WHERE ` +
+      visible;
     res.json(
       await list(
         pool,

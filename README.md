@@ -2,7 +2,7 @@
 
 **Build anything. Ship independently.**
 
-M1 adds a static recipe catalog and a working TaskFlow development application. The catalog runs without a database. TaskFlow uses its own npm lock, React client, Express API and PostgreSQL database. No AI key or subscription is required. Recipes are experimental until reviewed.
+M2 connects the 28-recipe catalog, the interactive demo and the TaskFlow starter. The catalog runs without a database. TaskFlow uses its own npm lock, React client, Express API and PostgreSQL database. No AI key or subscription is required. Recipes are experimental until reviewed.
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ~~~
 
-Open [StackAtlas](http://localhost:4321/) or the printed URL. Browse by category, use / to focus search or follow the [TaskFlow build guide](http://localhost:4321/r/0.1.0/starters/taskflow/). Local keyword matching covers names, descriptions, IDs, technologies and tags. Rich search and downloads are later milestones. Restart Astro after changing source files outside the app.
+Open [StackAtlas](http://localhost:4321/) or the printed URL. Browse by category, use / to focus search or follow the [TaskFlow build guide](http://localhost:4321/r/0.1.0/starters/taskflow/). Local keyword matching covers names, descriptions, IDs, technologies and tags. Use the [wizard](http://localhost:4321/r/0.1.0/wizard/) to review files and generate a named experimental ZIP. To use Pagefind and the [offline download](http://localhost:4321/r/0.1.0/offline/), run `npm run build` then `npm exec -w @stackatlas/portal -- astro preview --port 4321` with the dev server stopped. Set STACKATLAS_ORIGIN to the approved HTTPS portal origin at build time for replacement links. Without it, the manual points to GitHub Releases. Restart Astro after changing source files outside the app.
 
 ## Start TaskFlow
 
@@ -38,16 +38,16 @@ npm run dev
 3. Open a private window and sign in as `member@example.test` with the same local seed password. Edit a task. Refresh the owner's dashboard and check the counts. Owners manage membership in **Project settings & members**. Access is checked on each request.
 4. Stop development servers with Ctrl+C. In the TaskFlow directory use `docker compose down` to stop PostgreSQL while retaining the named volume. Restart with `docker compose up -d --wait db` then `npm run dev`. Back up your database before any schema upgrade. Do not delete volumes to fix credential errors.
 
-For connection problems check `docker compose ps`, the port override, and `/api/v1/health/ready` on the printed origin. Postgres initializes passwords once per volume. Changing the local file alone does not rotate database roles. The development proxy and test fixtures are for loopback use. Production packaging and deployment follow in B09.
+For connection problems check `docker compose ps`, the port override, and `/api/v1/health/ready` on the printed origin. Postgres initializes passwords once per volume. Changing the local file alone does not rotate database roles. The development proxy and test fixtures are for loopback use. For Docker-only startup see the [starter README](starters/taskflow/README.md). The separate [TLS deployment guide](starters/taskflow/ops/deploy/README.md) is pending independent VM rehearsal.
 
 ## Verify the milestone
 
-From the repository root with Docker running, install both independent locks and the matching browser. On Ubuntu use `npx --no-install playwright install --with-deps chromium` for system libraries.
+From the repository root with Docker running, install both independent locks and both matching browsers. On Ubuntu use `npx --no-install playwright install --with-deps chromium firefox` for system libraries.
 
 ~~~sh
 npm ci
 npm --prefix starters/taskflow ci
-npx --no-install playwright install chromium --only-shell
+npx --no-install playwright install chromium firefox
 npm run verify:release
 ~~~
 
@@ -62,10 +62,12 @@ npm run verify:release
 | Starter | `npm run openapi` | Generate the development OpenAPI 3.1 request specification in `dist/openapi.json` from the shared schemas |
 | Starter | `npm run test:web` | Real two-session Playwright flow with separate database and temporary host on port 18180 |
 
-The [CI workflow](.github/workflows/foundation.yml) runs both audits and the milestone suite. The command name `verify:release` is the planned CI interface. Passing M1 checks does not approve production deployment.
+The [CI workflow](.github/workflows/foundation.yml) runs both audits and the milestone suite. The command name `verify:release` is the planned CI interface. Passing M2 checks does not approve production deployment.
 
 ## Maintain recipes
 
-Edit canonical source in `starters/taskflow/`. Keep each recipe's file list and [ownership profile](catalog/taskflow-m1.json) synchronized. Follow the [metadata contract](packages/contracts/schema.ts) and [workspace example](content/components/workspace/index.md). Preserve LF text. Run `npm run format` before reviewing changed source, then `node packages/contracts/refresh.ts` only after checking the ownership delta and credentials. Inspect the resulting hashes and rerun validation. Never bypass a drift error by blindly accepting new content.
+Edit canonical source in `starters/taskflow/`. Keep each recipe's file list and [ownership profile](catalog/taskflow-m2.json) synchronized. Follow the [metadata contract](packages/contracts/schema.ts) and [workspace example](content/components/workspace/index.md). Preserve LF text. Run `npm run format` before reviewing changed source, then `node packages/contracts/refresh.ts` only after checking the ownership delta and credentials. Inspect the resulting hashes and rerun validation. Never bypass a drift error by blindly accepting new content.
 
-See the [BRD](BRD.md), [agent guidelines](AGENTS.md), [M1 evidence](docs/milestones/M1.md), [API guide](docs/taskflow-api.md) and [license](LICENSE.md).
+After the static build, `npm run test:manual` assembles five checkpoints from raw downloads in a temporary folder. `npm run test:delivery` exercises the ZIP with Compose, ports 18089 and 18449, and OpenSSL (Git for Windows or Linux). Run these sequentially. Both use disposable projects. Build outputs are in `apps/portal/dist/r/0.1.0/downloads/`. Never treat a candidate checksum as release approval.
+
+See [M2 evidence](docs/milestones/M2.md), the [BRD](BRD.md), [agent guidelines](AGENTS.md), [M1 evidence](docs/milestones/M1.md), [API guide](docs/taskflow-api.md) and [license](LICENSE.md).

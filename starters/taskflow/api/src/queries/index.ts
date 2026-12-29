@@ -27,10 +27,16 @@ export async function list(
   order: string,
   values: string[],
   { page, pageSize }: { page: number; pageSize: number },
+  strategy: "reuse" | "indexed" = "reuse",
 ) {
   const limit = values.length + 1;
+  // For ordered task lists PostgreSQL can count without projecting every row
+  // and use the project/date index to fetch just the requested page.
+  const materialization = strategy === "indexed" ? "NOT MATERIALIZED " : "";
   const sql =
-    `WITH matching AS (` +
+    "WITH matching AS " +
+    materialization +
+    "(" +
     query +
     `)
 SELECT (SELECT count(*)::int FROM matching) AS total,

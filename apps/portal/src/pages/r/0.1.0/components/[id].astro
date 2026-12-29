@@ -1,12 +1,20 @@
 ---
 import Shell from "../../../../Shell.astro"
 import {library,base,href} from "../../../../library"
+import {review} from "../../../../archive"
+import Preview from "../../../../Preview.astro"
 import { Code } from "astro:components"
 export function getStaticPaths(){
 const items=library()
 return items.map((recipe,i)=>({params:{id:recipe.meta.id},props:{...recipe,prev:items[i-1]?.meta.id,next:items[i+1]?.meta.id}}))
 }
 const {meta,body,sources,prev,next}=Astro.props
+const {profile}=review()
+const reverse=profile.components.filter(c=>c.requires.some(d=>d.id===meta.id))
+const n=Number(meta.aliases[0].slice(1))
+const step=n<=5?1:n<=11||n===23||n===24?2:n<=15?3:n<=22?4:5
+// Astro removes one final LF in Code. Preserve exact bytes for clipboard and manual assembly.
+const language=(path:string)=>({ts:"ts",tsx:"tsx",sql:"sql",js:"js",json:"json",yaml:"yaml",yml:"yaml",html:"html",css:"css",md:"md",Dockerfile:"docker",conf:"nginx"}[path.split(".").pop()!]||"text")
 const groups=body.map(section=>({...section,id:section.title.toLowerCase()}))
 ---
 <Shell title={meta.title} active="Components" target="recipe"><div class="layout">
@@ -25,7 +33,10 @@ const groups=body.map(section=>({...section,id:section.title.toLowerCase()}))
         {Object.entries(meta.supports).map(([name,version])=><span>{name} <b>{version}</b></span>)}
       </div>
       <p>{meta.useCases.join(". ")}.</p>
-      <div class="chips">{meta.requires.map(edge=><a href={href(edge.id)}>Requires {edge.id} {edge.range}</a>)}<a href={base+"/starters/taskflow/"}>TaskFlow build guide</a></div><aside>
+      <div class="chips">{meta.requires.map(edge=><a href={href(edge.id)}>Requires {edge.id} {edge.range}</a>)}<a href={base+"/starters/taskflow/"}>TaskFlow build guide</a></div><p><a href={base+"/starters/taskflow/#step-"+step}>Manual step {step}</a> · Used by {reverse.length?reverse.map(c=><a href={href(c.id)}>{c.id} </a>):"TaskFlow only"}</p>
+<p>Declared ranges above. Candidate pins {meta.technologies.map(t=>t+" "+profile.versions[t]).join(", ")}. Other versions are untested. No optional dependencies, conflicts or alternative recipes in this profile.</p>
+{["task-editor","task-list","task-query"].includes(meta.id)&&<Preview/>}
+<aside>
         <h2>Before you start</h2>
         <ul>{meta.prerequisites.map(item=><li>{item}</li>)}</ul>
         <a href="#source">View all {sources.length} source files ↓</a>
@@ -33,7 +44,7 @@ const groups=body.map(section=>({...section,id:section.title.toLowerCase()}))
       {groups.map(({title,id,blocks})=>
         <section aria-labelledby={id}>
           <h2 id={id}>{title}</h2>
-          {blocks.map(block=>block.command?<div data-command={block.text}><Code code={block.text} lang="sh" theme="github-dark"/></div>:<p>{block.text}</p>)}
+          {blocks.map(block=>block.command?<div data-command={block.text}><Code code={block.text} lang="sh" theme="github-dark"/><button type="button" data-copy>Copy command</button> <span role="status"></span></div>:<p>{block.text}</p>)}
           {id==="verification" && <ul>{meta.expected.map(line=><li>{line}</li>)}</ul>}
         </section>
       )}
@@ -43,7 +54,10 @@ const groups=body.map(section=>({...section,id:section.title.toLowerCase()}))
         {sources.map(file=><details>
           <summary>{file.path} <span>{file.size.toLocaleString("en-US")} B</span></summary>
           <p class="hash">SHA-256 · {file.hash}</p>
-          <pre tabindex="0" aria-label={file.path}><code data-source={file.path}>{file.text}</code></pre>
+          <div class="source">
+<p>{language(file.path)} · <a href={base+"/downloads/"+file.hash+".txt"} download={file.path.split("/").pop()}>Download file</a> · <button type="button" data-copy>Copy file</button> <span role="status"></span></p>
+<div data-source={file.path}>{file.size<80000?<Code code={file.text+"\n"} lang={language(file.path)} theme="github-dark"/>:<pre tabindex="0" aria-label={file.path}><code>{file.text}</code></pre>}</div>
+</div>
         </details>)}
       </section>
       <div class="chips">{prev && <a href={href(prev)}>← {prev}</a>}{next && <a href={href(next)}>{next} →</a>}</div><footer>
@@ -53,7 +67,30 @@ const groups=body.map(section=>({...section,id:section.title.toLowerCase()}))
       </footer>
     </main>
   </div>
-</Shell><style>  .layout{padding-block:3rem;display:grid;gap:6%;grid-template-columns:23% minmax(0,1fr)}
+<script is:inline>
+if(location.protocol==="file:"){
+ for(const link of document.querySelectorAll(".source a[download]")){
+ const text=link.closest(".source").querySelector("code").textContent
+ link.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}))
+ }
+}
+for(const button of document.querySelectorAll("[data-copy]"))button.onclick=async()=>{
+ const group=button.closest(".source,[data-command]")
+ const raw=group.querySelector("code")
+ const status=button.nextElementSibling
+ try{await navigator.clipboard.writeText(raw.textContent);status.textContent="Copied."}
+ catch{const field=group.querySelector("textarea")||document.createElement("textarea")
+ field.readOnly=true
+ field.setAttribute("aria-label","Selected source for keyboard copy")
+ field.style.width="100%"
+ field.value=raw.textContent
+ status.after(field)
+ field.focus()
+ field.select()
+ status.textContent="Text selected. Press Ctrl+C or ⌘C."}
+}
+</script>
+</Shell><style>button{border:1px solid var(--line);border-radius:.4rem;color:var(--blue);background:var(--wash);padding:.4rem .65rem;cursor:pointer}  .layout{padding-block:3rem;display:grid;gap:6%;grid-template-columns:23% minmax(0,1fr)}
   nav{align-self:start;position:sticky;top:2rem}
   nav h2,.eyebrow{font:bold .8rem/1.6 monospace;letter-spacing:.08em;text-transform:uppercase}
   ol{padding-left:1.35rem}

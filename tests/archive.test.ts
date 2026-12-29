@@ -19,7 +19,7 @@ test("produces identical deterministic ZIP bytes across repeated runs", () => {
   expect(Buffer.from(first.bytes).equals(Buffer.from(second.bytes))).toBe(true);
 });
 
-test("packages only verified locked starter files with matching hashes", () => {
+test("packages locked starter files with matching hashes", () => {
   const built = buildTaskflowArchive(process.cwd());
   const expectedFiles = loadCatalog(process.cwd())
     .flatMap((recipe) => recipe.sources)
@@ -29,10 +29,20 @@ test("packages only verified locked starter files with matching hashes", () => {
   const paths = Object.keys(unzipped).sort((a, b) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
-  expect(paths).toEqual(expectedFiles.map((f) => ARCHIVE_PREFIX + f.path));
-  expect(built.manifest.fileCount).toBe(expectedFiles.length);
+  expect(paths).toEqual(
+    [
+      ...expectedFiles.map((f) => ARCHIVE_PREFIX + f.path),
+      ARCHIVE_PREFIX + "stackatlas.json",
+    ].sort(),
+  );
+  expect(built.manifest.fileCount).toBe(expectedFiles.length + 1);
   expect(built.manifest.license).toBe("MIT");
 
+  const provenance = JSON.parse(
+    new TextDecoder().decode(unzipped[ARCHIVE_PREFIX + "stackatlas.json"]),
+  );
+  expect(provenance.files).toEqual(built.manifest.files.slice(0, -1));
+  expect(provenance.projectName).toBe("taskflow");
   for (const file of expectedFiles) {
     const content = unzipped[ARCHIVE_PREFIX + file.path]!;
     expect(sha256(content), file.path).toBe(file.hash);

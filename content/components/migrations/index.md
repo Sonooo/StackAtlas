@@ -12,7 +12,7 @@ useCases: ["With the database healthy, run npm run db:migrate twice from the sta
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"postgresql":"17.12","typescript":"5.9.3"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"compose","range":"0.1.0"}]
 optional: []
 conflicts: []

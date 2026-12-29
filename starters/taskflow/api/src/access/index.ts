@@ -22,12 +22,16 @@ export function scoped<T>(
   project: unknown,
   ownerOnly: boolean,
   fn: (c: PoolClient, p: Project) => Promise<T>,
+  mode: "mutate" | "read" = "mutate",
 ) {
   const id = z.uuid().parse(project);
   return transaction(pool, async (c) => {
     const p = (
       await c.query(
-        "SELECT " + columns + " FROM projects p WHERE p.id=$1 FOR UPDATE",
+        "SELECT " +
+          columns +
+          " FROM projects p WHERE p.id=$1 " +
+          (mode === "read" ? "FOR SHARE" : "FOR UPDATE"),
         [id],
       )
     ).rows[0];

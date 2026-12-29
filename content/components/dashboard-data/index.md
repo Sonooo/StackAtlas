@@ -12,7 +12,7 @@ useCases: ["Request GET /api/v1/dashboard and compare counts to the filtered pro
 prerequisites: [Node.js 24.12.0, npm 11.6.2, Docker Compose v2, TaskFlow workspace]
 version: 0.1.0
 supports: {"express":"5.3.0","postgresql":"17.12"}
-testedProfile: taskflow-m1
+testedProfile: taskflow-m2
 requires: [{"id":"registration","range":"0.1.0"},{"id":"project-crud","range":"0.1.0"},{"id":"task-crud","range":"0.1.0"}]
 optional: []
 conflicts: []
@@ -48,6 +48,8 @@ npm ci
 Run npm run setup once in a fresh checkout. Preserve existing .env values. Use the loopback development profile. Automated suites use their own disposable database.
 
 ## Integration
+
+Aggregate each visible project in the scoped query. An empty project must return zero counts. Revoked members lose access on the next request.
 
 Load registration, project-crud, task-crud first. Keep the directory structure shown under Source files. Complete the api checkpoint in the build guide before running the suite.
 
