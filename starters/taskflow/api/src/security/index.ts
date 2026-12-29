@@ -3,7 +3,6 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-import cookieParser from "cookie-parser";
 import { fail } from "../errors/index.ts";
 export function configuration(env = process.env) {
   const local = env.NODE_ENV === "development" || env.NODE_ENV === "test";
@@ -60,5 +59,5 @@ export function protect(app: Express, config: Config) {
     }
     next();
   });
-  app.use(cookieParser(), express.json({ limit: "64kb" }));
+  app.use(express.json({ limit: "64kb" }));
 }

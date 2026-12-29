@@ -99,6 +99,9 @@ test("hashes passwords, rotates tokens, rejects logout replay and expires idle s
     "set-cookie"
   ]![0]!;
   await me(old).expect(401);
+  const pair = fresh.split(";")[0]!;
+  await me("other=1; " + pair).expect(200);
+  await me("x-" + pair).expect(401);
   await me(fresh).expect(200);
   await api
     .post("/api/v1/auth/logout")

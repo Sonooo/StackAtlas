@@ -13,18 +13,49 @@ const routes = [
   "/r/0.1.0/starters/taskflow/",
 ];
 const articles = "apps/portal/dist/r/0.1.0/components/";
+function findTag(html: string, tag: string, from: number): number {
+  for (let i = from; i <= html.length - tag.length; i++) {
+    if (html.charCodeAt(i) !== 60) continue;
+    if (html.slice(i, i + tag.length).toLowerCase() === tag) return i;
+  }
+  return -1;
+}
+function extractInlineScripts(html: string): string {
+  const parts: string[] = [];
+  let pos = 0;
+  while (pos < html.length) {
+    const start = findTag(html, "<script", pos);
+    if (start === -1) break;
+    const after = html[start + 7];
+    if (after !== ">" && after !== "/" && !/\s/.test(after ?? "")) {
+      pos = start + 7;
+      continue;
+    }
+    const openEnd = html.indexOf(">", start + 7);
+    if (openEnd === -1) break;
+    const attrs = html.slice(start + 7, openEnd);
+    assert(
+      !/(?:^|[\s/])src\s*=/i.test(attrs),
+      "Include external scripts in the article budget",
+    );
+    let close = findTag(html, "</script", openEnd + 1);
+    while (close !== -1) {
+      const closeAfter = html[close + 8];
+      if (closeAfter === ">" || /\s/.test(closeAfter ?? "")) break;
+      close = findTag(html, "</script", close + 8);
+    }
+    if (close === -1) break;
+    const closeEnd = html.indexOf(">", close + 8);
+    if (closeEnd === -1) break;
+    parts.push(html.slice(openEnd + 1, close));
+    pos = closeEnd + 1;
+  }
+  return parts.join("");
+}
 const maxJS = Math.max(
   ...readdirSync(articles).map((id) => {
     const html = readFileSync(articles + id + "/index.html", "utf8");
-    assert(
-      !/<script[^>]+src=/.test(html),
-      "Include external scripts in the article budget",
-    );
-    return gzipSync(
-      [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
-        .map((m) => m[1])
-        .join(""),
-    ).length;
+    return gzipSync(extractInlineScripts(html)).length;
   }),
 );
 const percentile = (v: number[], p: number) =>
